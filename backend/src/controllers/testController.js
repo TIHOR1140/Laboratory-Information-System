@@ -25,7 +25,7 @@ async function listTests(req, res) {
 }
 
 async function createTest(req, res) {
-  const { name, code, category, price, reference_range, unit, parameters } = req.body
+  const { name, code, category, price, reference_range, unit, prerequisites, parameters } = req.body
 
   if (!name || !code || !category || price === undefined) {
     throw new HttpError(400, 'Test name, code, category, and price are required.')
@@ -50,11 +50,11 @@ async function createTest(req, res) {
 
     const testRes = await client.query(
       `
-        INSERT INTO tests (name, code, category, price, reference_range, unit)
-        VALUES ($1, $2, $3, $4, $5, $6)
+        INSERT INTO tests (name, code, category, price, reference_range, unit, prerequisites)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
         RETURNING *
       `,
-      [name.trim(), code.toUpperCase().trim(), category.trim(), price, mainRefRange, mainUnit]
+      [name.trim(), code.toUpperCase().trim(), category.trim(), price, mainRefRange, mainUnit, (prerequisites || '').trim()]
     )
 
     const newTest = testRes.rows[0]
@@ -91,7 +91,7 @@ async function createTest(req, res) {
 
 async function updateTest(req, res) {
   const { id } = req.params
-  const { name, code, category, price, reference_range, unit, parameters } = req.body
+  const { name, code, category, price, reference_range, unit, prerequisites, parameters } = req.body
 
   if (!name || !code || !category || price === undefined) {
     throw new HttpError(400, 'Test name, code, category, and price are required.')
@@ -116,11 +116,11 @@ async function updateTest(req, res) {
     const testRes = await client.query(
       `
         UPDATE tests
-        SET name = $1, code = $2, category = $3, price = $4, reference_range = $5, unit = $6, updated_at = NOW()
-        WHERE id = $7
+        SET name = $1, code = $2, category = $3, price = $4, reference_range = $5, unit = $6, prerequisites = $7, updated_at = NOW()
+        WHERE id = $8
         RETURNING *
       `,
-      [name.trim(), code.toUpperCase().trim(), category.trim(), price, mainRefRange, mainUnit, id]
+      [name.trim(), code.toUpperCase().trim(), category.trim(), price, mainRefRange, mainUnit, (prerequisites || '').trim(), id]
     )
 
     const updatedTest = testRes.rows[0]

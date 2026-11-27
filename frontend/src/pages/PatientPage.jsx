@@ -717,12 +717,32 @@ export function PatientPage() {
 
               {/* Total Summary */}
               {selectedTests.length > 0 && (
-                <div className="rounded-2xl bg-blue-50 border border-blue-100 p-4 flex justify-between items-center text-sm font-bold text-blue-800">
-                  <span>Invoicing Total Amount:</span>
-                  <span className="text-lg font-extrabold text-blue-900">
-                    LKR {parseFloat(testsCatalog.filter(t => selectedTests.includes(t.id)).reduce((acc, t) => acc + parseFloat(t.price), 0)).toFixed(2)}
-                  </span>
-                </div>
+                <>
+                  {testsCatalog.some(t => selectedTests.includes(t.id) && t.prerequisites?.trim()) && (
+                    <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-2 text-xs text-amber-900">
+                      <p className="font-bold uppercase tracking-wider text-[11px] text-amber-800">
+                        Test Prerequisites &amp; Preparation
+                      </p>
+                      <ul className="space-y-1.5">
+                        {testsCatalog
+                          .filter(t => selectedTests.includes(t.id) && t.prerequisites?.trim())
+                          .map(t => (
+                            <li key={t.id} className="leading-relaxed">
+                              <span className="font-bold text-amber-950">{t.name}:</span>{' '}
+                              <span>{t.prerequisites}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="rounded-2xl bg-blue-50 border border-blue-100 p-4 flex justify-between items-center text-sm font-bold text-blue-800">
+                    <span>Invoicing Total Amount:</span>
+                    <span className="text-lg font-extrabold text-blue-900">
+                      LKR {parseFloat(testsCatalog.filter(t => selectedTests.includes(t.id)).reduce((acc, t) => acc + parseFloat(t.price), 0)).toFixed(2)}
+                    </span>
+                  </div>
+                </>
               )}
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">

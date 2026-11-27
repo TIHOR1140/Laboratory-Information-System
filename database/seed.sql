@@ -98,13 +98,17 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 -- 3. Insert Laboratory Tests Catalog
-INSERT INTO tests (id, name, code, category, price, reference_range, unit)
+INSERT INTO tests (id, name, code, category, price, reference_range, unit, prerequisites)
 VALUES
-  ('c1111111-1111-1111-1111-111111111111', 'Complete Blood Count (CBC)', 'TEST-CBC-01', 'Hematology', 45.00, 'Multi-Parameter Panel', 'Panel'),
-  ('c2222222-2222-2222-2222-222222222222', 'Fasting Blood Sugar (FBS)', 'TEST-FBS-02', 'Biochemistry', 20.00, '70 - 99', 'mg/dL'),
-  ('c3333333-3333-3333-3333-333333333333', 'Lipid Profile Panel', 'TEST-LIPID-03', 'Biochemistry', 65.00, 'Multi-Parameter Panel', 'Panel'),
-  ('c4444444-4444-4444-4444-444444444444', 'Thyroid Stimulating Hormone (TSH)', 'TEST-TSH-04', 'Endocrinology', 50.00, '0.4 - 4.0', 'mIU/L')
-ON CONFLICT (code) DO NOTHING;
+  ('c1111111-1111-1111-1111-111111111111', 'Complete Blood Count (CBC)', 'TEST-CBC-01', 'Hematology', 45.00, 'Multi-Parameter Panel', 'Panel', 'No fasting required. Eat normally and stay well hydrated before sample collection.'),
+  ('c2222222-2222-2222-2222-222222222222', 'Fasting Blood Sugar (FBS)', 'TEST-FBS-02', 'Biochemistry', 20.00, '70 - 99', 'mg/dL', 'Requires 8-10 hours of overnight fasting (only plain water permitted). Book a morning slot and avoid strenuous exercise before the test.'),
+  ('c3333333-3333-3333-3333-333333333333', 'Lipid Profile Panel', 'TEST-LIPID-03', 'Biochemistry', 65.00, 'Multi-Parameter Panel', 'Panel', 'Requires 10-12 hours of strict fasting (only plain water permitted). Avoid alcohol and high-fat meals for 24 hours prior. Book a morning slot.'),
+  ('c4444444-4444-4444-4444-444444444444', 'Thyroid Stimulating Hormone (TSH)', 'TEST-TSH-04', 'Endocrinology', 50.00, '0.4 - 4.0', 'mIU/L', 'No strict fasting required. Early morning collection is recommended. If taking thyroid medication, take it after the blood draw unless advised otherwise.')
+ON CONFLICT (code) DO UPDATE SET
+  prerequisites = CASE
+    WHEN COALESCE(TRIM(tests.prerequisites), '') = '' THEN EXCLUDED.prerequisites
+    ELSE tests.prerequisites
+  END;
 
 -- 3b. Insert Test Parameters
 INSERT INTO test_parameters (id, test_id, name, unit, reference_range, display_order)

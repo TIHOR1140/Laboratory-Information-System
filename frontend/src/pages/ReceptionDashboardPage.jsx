@@ -831,12 +831,32 @@ export function ReceptionDashboardPage() {
               </div>
 
               {bookForm.testIds.length > 0 && (
-                <div className="p-3 bg-blue-50 text-blue-800 font-bold border border-blue-100 rounded-2xl flex justify-between text-sm">
-                  <span>Gross Cost total:</span>
-                  <span>
-                    LKR {parseFloat(tests.filter(t => bookForm.testIds.includes(t.id)).reduce((acc, t) => acc + parseFloat(t.price), 0)).toFixed(2)}
-                  </span>
-                </div>
+                <>
+                  {tests.some(t => bookForm.testIds.includes(t.id) && t.prerequisites?.trim()) && (
+                    <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1.5 text-xs text-amber-900">
+                      <p className="font-bold uppercase tracking-wider text-[11px] text-amber-800">
+                        Patient Prerequisites (Inform Patient)
+                      </p>
+                      <ul className="space-y-1">
+                        {tests
+                          .filter(t => bookForm.testIds.includes(t.id) && t.prerequisites?.trim())
+                          .map(t => (
+                            <li key={t.id} className="leading-relaxed">
+                              <span className="font-bold text-amber-950">{t.name}:</span>{' '}
+                              <span>{t.prerequisites}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="p-3 bg-blue-50 text-blue-800 font-bold border border-blue-100 rounded-2xl flex justify-between text-sm">
+                    <span>Gross Cost total:</span>
+                    <span>
+                      LKR {parseFloat(tests.filter(t => bookForm.testIds.includes(t.id)).reduce((acc, t) => acc + parseFloat(t.price), 0)).toFixed(2)}
+                    </span>
+                  </div>
+                </>
               )}
 
               <button

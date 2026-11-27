@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS tests (
   price DECIMAL(10, 2) NOT NULL,
   reference_range TEXT DEFAULT '',
   unit VARCHAR(50) DEFAULT '',
+  prerequisites TEXT DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -233,6 +234,7 @@ ALTER TABLE test_results ADD COLUMN IF NOT EXISTS unit VARCHAR(50);
 ALTER TABLE test_results ADD COLUMN IF NOT EXISTS reference_range VARCHAR(255);
 ALTER TABLE test_results ADD COLUMN IF NOT EXISTS remarks TEXT;
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS notes TEXT;
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS prerequisites TEXT DEFAULT '';
 
 -- Indices for Query Performance
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);

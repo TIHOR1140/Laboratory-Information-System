@@ -18,6 +18,7 @@ async function getPatientAppointments(req, res) {
               'price', t.price, 
               'reference_range', t.reference_range, 
               'unit', t.unit,
+              'prerequisites', t.prerequisites,
               'parameters', (
                 SELECT COALESCE(
                   json_agg(
@@ -81,6 +82,7 @@ async function listAllAppointments(req, res) {
               'price', t.price, 
               'reference_range', t.reference_range, 
               'unit', t.unit,
+              'prerequisites', t.prerequisites,
               'parameters', (
                 SELECT COALESCE(
                   json_agg(

@@ -44,7 +44,7 @@ export function AdminTestsPage() {
 
   // Form State
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ name: '', code: '', category: 'Biochemistry', price: '' })
+  const [form, setForm] = useState({ name: '', code: '', category: 'Biochemistry', price: '', prerequisites: '' })
   const [parameters, setParameters] = useState([
     { name: '', unit: '', reference_range: '' }
   ])
@@ -111,7 +111,7 @@ export function AdminTestsPage() {
 
   const resetForm = () => {
     setEditId(null)
-    setForm({ name: '', code: '', category: 'Biochemistry', price: '' })
+    setForm({ name: '', code: '', category: 'Biochemistry', price: '', prerequisites: '' })
     setParameters([{ name: '', unit: '', reference_range: '' }])
   }
 
@@ -161,7 +161,8 @@ export function AdminTestsPage() {
       name: test.name,
       code: test.code,
       category: test.category,
-      price: test.price
+      price: test.price,
+      prerequisites: test.prerequisites || ''
     })
 
     if (Array.isArray(test.parameters) && test.parameters.length > 0) {
@@ -255,6 +256,19 @@ export function AdminTestsPage() {
 
               <TextField label="Pricing (LKR)" type="number" value={form.price} onChange={(value) => setForm((c) => ({ ...c, price: value }))} placeholder="1200.00" />
             </div>
+
+            <label className="block space-y-1.5 w-full font-semibold">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Prerequisites / Patient Preparation (Optional)
+              </span>
+              <textarea
+                rows={2}
+                value={form.prerequisites}
+                onChange={(event) => setForm((c) => ({ ...c, prerequisites: event.target.value }))}
+                placeholder="e.g. Requires 8-10 hours overnight fasting (plain water only). Book a morning slot."
+                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm text-slate-900 placeholder:text-slate-350 transition duration-150 font-medium"
+              />
+            </label>
 
             {/* Multi-Parameter Dynamic Form Section */}
             <div className="space-y-3 pt-2">
@@ -397,6 +411,16 @@ export function AdminTestsPage() {
                         </div>
                       </div>
                     </div>
+
+                    {/* Prerequisites Banner */}
+                    {test.prerequisites ? (
+                      <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+                        <span className="font-bold uppercase tracking-wider text-[10px] text-amber-700 block">
+                          Prerequisites
+                        </span>
+                        <p className="mt-0.5 font-medium leading-relaxed">{test.prerequisites}</p>
+                      </div>
+                    ) : null}
 
                     {/* Parameter Chips / Table list */}
                     <div className="bg-slate-50/80 rounded-xl p-3 border border-slate-100 space-y-1.5">

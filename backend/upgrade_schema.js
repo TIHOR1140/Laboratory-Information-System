@@ -111,8 +111,73 @@ async function run() {
     await client.query(`
       ALTER TABLE tests ADD COLUMN IF NOT EXISTS reference_range TEXT DEFAULT '';
       ALTER TABLE tests ADD COLUMN IF NOT EXISTS unit VARCHAR(50) DEFAULT '';
+      ALTER TABLE tests ADD COLUMN IF NOT EXISTS prerequisites TEXT DEFAULT '';
     `)
     console.log('✔ Table "tests" columns updated.')
+
+    // Backfill prerequisites for existing tests that don't have one yet
+    const prerequisiteRules = [
+      {
+        pattern: /fbs|fasting blood sugar|fasting blood glucose/i,
+        prerequisites: 'Requires 8-10 hours of overnight fasting (only plain water permitted). Book a morning slot and avoid strenuous exercise before the test.'
+      },
+      {
+        pattern: /lipid|cholesterol|triglyceride/i,
+        prerequisites: 'Requires 10-12 hours of strict fasting (only plain water permitted). Avoid alcohol and high-fat meals for 24 hours prior. Book a morning slot.'
+      },
+      {
+        pattern: /cbc|fbc|complete blood count|full blood count/i,
+        prerequisites: 'No fasting required. Eat normally and stay well hydrated before sample collection.'
+      },
+      {
+        pattern: /tsh|thyroid/i,
+        prerequisites: 'No strict fasting required. Early morning collection is recommended. If taking thyroid medication, take it after the blood draw unless advised otherwise.'
+      },
+      {
+        pattern: /hba1c|glycated/i,
+        prerequisites: 'No fasting required. Can be taken at any time of day.'
+      },
+      {
+        pattern: /lft|liver function/i,
+        prerequisites: '8-10 hours fasting recommended. Avoid alcohol for 24 hours prior and inform staff of regular medications.'
+      },
+      {
+        pattern: /rft|kft|kidney|renal function/i,
+        prerequisites: '8 hours fasting recommended. Stay normally hydrated and avoid intense exercise before testing.'
+      },
+      {
+        pattern: /ogtt|glucose tolerance/i,
+        prerequisites: '8-12 hours overnight fasting required. Plan to stay 2-3 hours for multiple blood draws; avoid smoking or exercise during the test.'
+      },
+      {
+        pattern: /urine|ufr|urinalysis/i,
+        prerequisites: 'First-morning midstream urine sample preferred using a sterile container. Clean the area before collection.'
+      },
+      {
+        pattern: /culture/i,
+        prerequisites: 'Collect in a sterile container before starting antibiotics (or inform the lab if already on antibiotics).'
+      },
+      {
+        pattern: /coagulation|pt\/inr|aptt|inr/i,
+        prerequisites: 'No fasting required. Declare any blood-thinning medications (e.g., Warfarin, Aspirin) and time of last dose.'
+      }
+    ]
+
+    const existingTests = await client.query(
+      `SELECT id, name, code FROM tests WHERE COALESCE(TRIM(prerequisites), '') = ''`
+    )
+    let backfilledCount = 0
+    for (const test of existingTests.rows) {
+      const label = `${test.name} ${test.code}`
+      const match = prerequisiteRules.find((rule) => rule.pattern.test(label))
+      if (match) {
+        await client.query(`UPDATE tests SET prerequisites = $1 WHERE id = $2`, [match.prerequisites, test.id])
+        backfilledCount++
+      }
+    }
+    if (backfilledCount > 0) {
+      console.log(`✔ Backfilled prerequisites for ${backfilledCount} existing test(s).`)
+    }
 
     // Update samples table
     await client.query(`
