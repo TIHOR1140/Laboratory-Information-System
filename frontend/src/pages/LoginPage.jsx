@@ -1,9 +1,10 @@
-import { Eye, EyeOff, LoaderCircle, Lock, LogIn, Mail, ShieldAlert } from 'lucide-react'
+import { Eye, EyeOff, LoaderCircle, Lock, Mail } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 import { api } from '../lib/api.js'
 import { ChatbotWidget } from '../components/ChatbotWidget.jsx'
+import { AlertBanner } from '../components/ui/AlertBanner.jsx'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -78,52 +79,41 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center p-4 bg-gradient-to-tr from-slate-100 via-blue-50/30 to-blue-50/60 dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 overflow-hidden font-sans">
-      
-      {/* Login Card - Solid White with Border */}
-      <div className="relative z-10 w-full max-w-md rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 shadow-xl transition-all duration-300">
-
-    
-  {/* Lab logo */}
-    <div className="mx-auto mb-4 flex h-28 w-28 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-950 overflow-hidden border-[0.5px] border-slate-200/50 dark:border-slate-800/50 shadow-sm">
-    <img
-     src="/lab-logo.png"
-      alt="Lab logo"
-      className="h-full w-full object-contain"
-    />
-    </div>
-
+    <div className="relative flex min-h-screen items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 font-sans transition-colors duration-150">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
+        {/* Lab Logo */}
+        <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full overflow-hidden ring-1 ring-slate-200 dark:ring-slate-700 bg-white dark:bg-slate-900 p-1 shadow-xs">
+          <img
+            src="/lab-logo.png"
+            alt="Life Care Medical Laboratory"
+            className="h-full w-full object-contain"
+          />
+        </div>
 
         {!mfaRequired ? (
           <>
-        <>
-    {/* Lab Name */}
-     <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-       Life Care Medical Laboratory
-      </h2>
+            <div className="text-center">
+              <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                Life Care Medical Laboratory
+              </p>
+              <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                Sign In to Portal
+              </h1>
+            </div>
 
-    {/* Login Header */}
-    <h1 className="mt-5 text-center text-xl font-semibold text-slate-800 dark:text-slate-100">
-      Sign In
-    </h1>
-
-  </>
-
-            {/* Error Alert */}
             {error && (
-              <div className="mt-4 rounded-2xl border border-rose-200 dark:border-rose-950/30 bg-rose-50 dark:bg-rose-950/20 px-4 py-3 text-sm text-rose-700 dark:text-rose-450 font-medium">
+              <AlertBanner tone="error" className="mt-4">
                 {error}
-              </div>
+              </AlertBanner>
             )}
 
-            {/* Credentials Login Form */}
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              
-              {/* Email field */}
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-450">Email Address</span>
-                <div className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3.5 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 focus-within:ring-offset-0 transition-all duration-150">
-                  <Mail className="h-4 w-4 text-slate-400 shrink-0" />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Email Address
+                </span>
+                <div className="flex min-h-[44px] items-center gap-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition">
+                  <Mail className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
                   <input
                     id="login-email"
                     type="email"
@@ -132,16 +122,17 @@ export function LoginPage() {
                     autoComplete="email"
                     placeholder="you@example.com"
                     required
-                    className="w-full border-0 bg-transparent text-slate-900 dark:text-white outline-none placeholder:text-slate-400 text-sm font-medium"
+                    className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm"
                   />
                 </div>
               </label>
 
-              {/* Password field */}
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-450">Password</span>
-                <div className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3.5 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 focus-within:ring-offset-0 transition-all duration-150">
-                  <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Password
+                </span>
+                <div className="flex min-h-[44px] items-center gap-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition">
+                  <Lock className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
                   <input
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
@@ -150,54 +141,50 @@ export function LoginPage() {
                     autoComplete="current-password"
                     placeholder="••••••••"
                     required
-                    className="w-full border-0 bg-transparent text-slate-900 dark:text-white outline-none placeholder:text-slate-400 text-sm font-medium"
+                    className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((c) => !c)}
-                    className="text-slate-400 hover:text-slate-650 transition cursor-pointer"
-                    tabIndex={-1}
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
               </label>
 
-              {/* Forget password*/}
-              <div className="flex justify-end pt-1">
-              <Link
-                to="/forgot-password"
-                className="text-sm font-medium !text-blue-700 hover:!text-blue-800 transition-colors"
-              >
-                Forgot password?
-              </Link>
+              <div className="flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition"
+                >
+                  Forgot password?
+                </Link>
               </div>
 
-              {/* Submit Button */}
               <button
                 id="login-submit"
                 type="submit"
                 disabled={loading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/10 hover:bg-blue-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-75 cursor-pointer"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 transition disabled:opacity-60"
               >
-                {loading && <LoaderCircle className="h-4 w-4 animate-spin text-white" />}
+                {loading && <LoaderCircle className="h-4 w-4 animate-spin text-white" aria-hidden="true" />}
                 {loading ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
 
-            {/* Register link divider */}
-            <div className="my-6 flex items-center justify-between gap-3">
-              <span className="h-[1px] flex-1 bg-slate-200 dark:bg-slate-800" />
-              <span className="text-xs font-semibold text-slate-450">New patient?</span>
-              <span className="h-[1px] flex-1 bg-slate-200 dark:bg-slate-800" />
+            <div className="my-5 flex items-center gap-3">
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">New patient?</span>
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
             </div>
 
-            <p className="text-center text-sm text-slate-600 dark:text-slate-400 font-medium">
-              Don't have an account yet?{' '}
+            <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+              Don&apos;t have an account?{' '}
               <Link
                 to="/register"
-                className="font-extrabold text-blue-600 dark:text-blue-400 hover:text-blue-700 transition"
+                className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition"
               >
                 Create an account
               </Link>
@@ -205,71 +192,69 @@ export function LoginPage() {
           </>
         ) : (
           <>
-            {/* Header */}
-            <h1 className="mt-4 text-center text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              2-Step Verification
-            </h1>
-            <p className="mt-2 text-center text-xs text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">
-              {mfaMethod === 'EMAIL' 
-                ? 'We have sent a 6-digit verification code to your email address.' 
-                : 'Enter the verification code from your authenticator app.'}
-            </p>
+            <div className="text-center">
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                2-Step Verification
+              </h1>
+              <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                {mfaMethod === 'EMAIL'
+                  ? 'We sent a 6-digit verification code to your email address.'
+                  : 'Enter the 6-digit verification code from your authenticator app.'}
+              </p>
+            </div>
 
-            {/* Error Alert */}
             {error && (
-              <div className="mt-4 rounded-2xl border border-rose-200 dark:border-rose-950/30 bg-rose-50 dark:bg-rose-950/20 px-4 py-3 text-sm text-rose-700 dark:text-rose-450 font-medium">
+              <AlertBanner tone="error" className="mt-4">
                 {error}
-              </div>
+              </AlertBanner>
             )}
 
-            {/* Resend Success Alert */}
             {mfaResendSuccess && (
-              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 font-medium font-semibold">
+              <AlertBanner tone="success" className="mt-4">
                 {mfaResendSuccess}
-              </div>
+              </AlertBanner>
             )}
 
-            {/* 2FA Verification Form */}
             <form onSubmit={handleMfaSubmit} className="mt-6 space-y-4">
-              
-              {/* Code field */}
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">6-Digit Passcode</span>
-                <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all duration-150">
-                  <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  6-Digit Passcode
+                </span>
+                <div className="flex min-h-[44px] items-center gap-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition">
+                  <Lock className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
                   <input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
                     maxLength={6}
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value)}
                     placeholder="000000"
                     required
-                    className="w-full border-0 bg-transparent text-slate-900 outline-none text-sm font-bold tracking-widest text-center"
+                    className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 text-sm font-mono font-semibold tracking-[0.35em] text-center"
                   />
                 </div>
               </label>
 
-              {/* Resend link for Email OTP */}
               {mfaMethod === 'EMAIL' && (
-                <div className="flex justify-end pt-1">
+                <div className="flex justify-end">
                   <button
                     type="button"
                     onClick={handleResendMfa}
                     disabled={mfaResending}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-750 transition disabled:opacity-50"
+                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition disabled:opacity-50"
                   >
                     {mfaResending ? 'Resending...' : 'Resend Code'}
                   </button>
                 </div>
               )}
 
-              {/* Verify Button */}
               <button
                 type="submit"
                 disabled={loading || !mfaCode}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/10 hover:bg-blue-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-75"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 transition disabled:opacity-60"
               >
-                {loading && <LoaderCircle className="h-4 w-4 animate-spin text-white" />}
+                {loading && <LoaderCircle className="h-4 w-4 animate-spin text-white" aria-hidden="true" />}
                 {loading ? 'Verifying...' : 'Verify Code'}
               </button>
 
@@ -280,7 +265,7 @@ export function LoginPage() {
                   setError('')
                   setMfaResendSuccess('')
                 }}
-                className="inline-flex w-full items-center justify-center py-2 text-xs font-bold text-slate-400 hover:text-slate-650 transition"
+                className="inline-flex h-9 w-full items-center justify-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition"
               >
                 Back to Sign In
               </button>
@@ -289,7 +274,6 @@ export function LoginPage() {
         )}
       </div>
 
-      {/* Floating Medical Assistant Chatbot */}
       <ChatbotWidget />
     </div>
   )

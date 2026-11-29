@@ -14,6 +14,10 @@ import {
 } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { checkIsNormal } from '../lib/referenceRange.js'
+import { PageHeader } from '../components/ui/PageHeader.jsx'
+import { AlertBanner } from '../components/ui/AlertBanner.jsx'
+import { StatusBadge } from '../components/ui/StatusBadge.jsx'
+import { Modal } from '../components/ui/Modal.jsx'
 
 export function TechnicianDashboardPage() {
   const [samples, setSamples] = useState([])
@@ -221,37 +225,37 @@ export function TechnicianDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Overview Card */}
-      <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between font-semibold">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-600">Lab Technician Console</p>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Specimen Processing Worklist</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500 font-medium">
-              Track specimen processing workflows, run analysis stages, and transcribe diagnostics observed values from analyzer sheets.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm focus-within:border-blue-500 transition animate-in fade-in">
-              <Search className="h-4 w-4 text-slate-400 shrink-0" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search barcode or patient" className="border-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-350 font-medium" />
+      <PageHeader
+        eyebrow="Lab Technician Console"
+        title="Specimen Processing Worklist"
+        description="Track specimen processing workflows, run analysis stages, and transcribe observed diagnostic values."
+        actions={
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <label className="flex h-10 flex-1 sm:w-56 items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition">
+              <Search className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search barcode or patient..."
+                aria-label="Search barcode or patient"
+                className="input-bare w-full border-0 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
+              />
             </label>
             <button
               type="button"
               onClick={() => setShowScanner(true)}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-extrabold px-4 py-3 text-xs transition shadow-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold px-3.5 text-xs transition shrink-0"
               title="Camera Scan Specimen"
             >
-              <Barcode className="h-4 w-4 text-blue-600" />
+              <Barcode className="h-4 w-4" aria-hidden="true" />
               Scan Specimen
             </button>
           </div>
-        </div>
+        }
+      />
 
-        {message ? <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 font-medium">{message}</div> : null}
-        {error ? <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 font-medium">{error}</div> : null}
-      </section>
+      {message && <AlertBanner tone="success">{message}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       {/* Main Grids */}
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
@@ -285,24 +289,21 @@ export function TechnicianDashboardPage() {
                       <div className="space-y-1.5 font-semibold">
                         <p className="font-extrabold text-slate-900 text-sm">{sample.patient_name}</p>
 
-                        <div className="flex items-center gap-1 text-[10px] text-slate-450">
-                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+                        <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                          <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                           <span>Booked: {formatDateTime(sample.appointment_date)}</span>
                         </div>
 
                         {sample.barcode && (
-                          <div className="flex items-center gap-1.5 text-[10px] text-slate-655 bg-blue-50 border border-blue-100 px-2.5 py-0.5 rounded-lg w-max mt-1">
-                            <Barcode className="h-3.5 w-3.5 text-blue-650" />
+                          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-700 dark:text-slate-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 px-2.5 py-0.5 rounded-md mt-1">
+                            <Barcode className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                             <span>{sample.barcode}</span>
                           </div>
                         )}
                       </div>
 
                       <div className="flex flex-col items-end gap-2.5 shrink-0 justify-center">
-                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-lg border ${isPending ? 'bg-amber-50 text-amber-600 border-amber-100' : isCollected ? 'bg-blue-50 text-blue-650 border-blue-100' : isProcessing ? 'bg-indigo-50 text-indigo-600 border-indigo-100' : 'bg-emerald-50 text-emerald-650 border-emerald-100'
-                          }`}>
-                          {sample.status}
-                        </span>
+                        <StatusBadge status={sample.status} />
 
                         <div className="flex items-center gap-1.5">
                           {isCollected && (
@@ -353,7 +354,7 @@ export function TechnicianDashboardPage() {
               </div>
 
               {/* Patient Details */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-150 text-xs space-y-1.5 text-slate-500 font-semibold">
+              <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1 text-slate-600 dark:text-slate-300">
                 <p>Patient Name: <span className="font-bold text-slate-900">{activeSession.appointment.patient_name}</span></p>
                 <p>Sample Barcode: <span className="font-bold text-slate-900">{activeSession.sample.barcode}</span></p>
                 <p>Diagnostics Reason: <span className="font-bold text-slate-800">{activeSession.appointment.reason}</span></p>
@@ -393,10 +394,10 @@ export function TechnicianDashboardPage() {
                             return (
                               <div
                                 key={p.id || idx}
-                                className={`p-3 rounded-xl border transition-all space-y-2 ${
+                                className={`p-3 rounded-lg border transition-all space-y-2 ${
                                   isAbnormal
-                                    ? 'bg-rose-50/60 border-rose-200 shadow-sm'
-                                    : 'bg-slate-50/70 border-slate-150'
+                                    ? 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/60'
+                                    : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'
                                 }`}
                               >
                                 <div className="flex justify-between items-center text-xs font-semibold">
@@ -453,91 +454,85 @@ export function TechnicianDashboardPage() {
               <button
                 type="submit"
                 disabled={saving || !activeSession.appointment.tests || activeSession.appointment.tests.length === 0}
-                className="w-full bg-blue-600 hover:bg-blue-750 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3.5 text-sm rounded-2xl shadow transition flex items-center justify-center gap-2 mt-4"
+                className="w-full h-11 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-lg transition flex items-center justify-center gap-2 mt-4"
               >
-                <FileCheck className="h-4 w-4" />
-                Verify & Sign Off Results
+                <FileCheck className="h-4 w-4" aria-hidden="true" />
+                Verify &amp; Sign Off Results
               </button>
             </form>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-200 rounded-2xl min-h-[300px]">
-              <Beaker className="h-10 w-10 text-slate-350" />
-              <h4 className="font-bold text-slate-800 mt-3">Observation sheet empty</h4>
-              <p className="text-xs text-slate-500 font-medium mt-1 max-w-xs">Select "Enter Results" next to any active specimen queue item to log observation fields.</p>
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl min-h-[300px]">
+              <Beaker className="h-9 w-9 text-slate-400" aria-hidden="true" />
+              <h4 className="font-semibold text-slate-900 dark:text-slate-100 mt-3">Observation sheet empty</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs">
+                Select &ldquo;Enter Results&rdquo; next to any active specimen queue item to log observation fields.
+              </p>
             </div>
           )}
         </section>
       </div>
 
-      {/* Specimen Barcode Camera Scanner Simulator Modal */}
-      {showScanner && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-[24px] border border-slate-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <Barcode className="h-4 w-4 text-blue-600" />
-                Specimen Scanner Simulator
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowScanner(false)}
-                className="rounded-full p-1.5 hover:bg-slate-150 text-slate-400 transition"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <Modal
+        open={showScanner}
+        onClose={() => setShowScanner(false)}
+        title="Specimen Scanner Simulator"
+        icon={Barcode}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950 relative h-44 flex flex-col items-center justify-center text-center text-slate-300 p-4 select-none">
+            <div className="absolute left-0 right-0 h-0.5 bg-rose-500/80 animate-bounce motion-reduce:animate-none top-1/2" />
+            <div className="absolute inset-x-10 inset-y-7 border-2 border-dashed border-blue-500/40 rounded-lg" />
+            <span className="text-[10px] font-mono font-semibold tracking-widest text-blue-400">
+              WEBCAM LIVE SIMULATION
+            </span>
+            <p className="text-[11px] text-slate-400 max-w-xs mt-2 leading-relaxed">
+              Select a specimen below to simulate barcode scanning and open result entry.
+            </p>
+          </div>
 
-            {/* Viewfinder Graphics */}
-            <div className="mt-4 overflow-hidden rounded-2xl border border-slate-900 bg-slate-950 relative h-48 flex flex-col items-center justify-center text-center text-slate-350 p-4 select-none">
-              {/* Animated scan indicator */}
-              <div className="absolute left-0 right-0 h-0.5 bg-rose-500/80 shadow-md animate-bounce top-1/2" />
-              <div className="absolute inset-x-12 inset-y-8 border-2 border-dashed border-blue-500/40 rounded-xl animate-pulse" />
+          <div className="space-y-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+              Specimens in Queue
+            </span>
 
-              <span className="text-[9px] font-black tracking-[0.25em] text-blue-400 animate-pulse">WEBCAM LIVE SIMULATION</span>
-              <p className="text-[10px] text-slate-500 font-bold max-w-xs mt-2.5 leading-relaxed">
-                ALIGN TUBE BARCODE BOUNDARY TO TRIGGER AUTOMATED RESULT ENTRY
-              </p>
-            </div>
-
-            {/* Mock select scanner options */}
-            <div className="mt-4 space-y-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">Specimens in queue (Select to simulate scan)</span>
-
-              <div className="border border-slate-200 rounded-xl max-h-[140px] overflow-y-auto divide-y divide-slate-100 bg-white">
-                {samples.filter(s => s.status === 'COLLECTED' || s.status === 'PROCESSING').length > 0 ? (
-                  samples.filter(s => s.status === 'COLLECTED' || s.status === 'PROCESSING').map((s) => (
+            <div className="border border-slate-200 dark:border-slate-700 rounded-lg max-h-40 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-950">
+              {samples.filter((s) => s.status === 'COLLECTED' || s.status === 'PROCESSING').length > 0 ? (
+                samples
+                  .filter((s) => s.status === 'COLLECTED' || s.status === 'PROCESSING')
+                  .map((s) => (
                     <button
                       key={s.id}
                       type="button"
                       onClick={() => handleSimulatedScan(s)}
-                      className="w-full text-left px-3.5 py-2.5 text-xs hover:bg-slate-50 flex items-center justify-between font-semibold text-slate-800 transition"
+                      className="w-full text-left px-3.5 py-2.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between font-medium text-slate-800 dark:text-slate-200 transition"
                     >
                       <span className="flex items-center gap-1.5">
-                        <Barcode className="h-3.5 w-3.5 text-blue-650" />
-                        <span className="font-extrabold text-slate-900">{s.barcode}</span>
+                        <Barcode className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{s.barcode}</span>
                       </span>
-                      <span className="text-[10px] font-extrabold text-slate-400 truncate max-w-[125px]">{s.patient_name}</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[130px]">
+                        {s.patient_name}
+                      </span>
                     </button>
                   ))
-                ) : (
-                  <p className="text-[10px] text-slate-400 p-4 text-center font-bold">No specimen tubes collected/processing in the active queue.</p>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-5 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowScanner(false)}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 text-xs rounded-xl transition shadow"
-              >
-                Close Scanner Interface
-              </button>
+              ) : (
+                <p className="p-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No specimen tubes collected or processing in the active queue.
+                </p>
+              )}
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowScanner(false)}
+            className="w-full h-10 bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 font-semibold text-xs rounded-lg transition"
+          >
+            Close Scanner
+          </button>
         </div>
-      )}
+      </Modal>
     </div>
   )
 }

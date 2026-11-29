@@ -175,11 +175,11 @@ You can ask me about:
 ]
 
 const QUICK_ACTIONS = [
-  { label: '🩸 Fasting Rules', query: 'What are the fasting rules for blood tests?' },
-  { label: '💰 Test Prices', query: 'Show me test directory prices' },
-  { label: '🕒 Lab Operating Hours', query: 'What are your working hours?' },
-  { label: '📅 How to Book', query: 'How do I book an appointment?' },
-  { label: '📜 QR Receipt Info', query: 'How does the Digital QR Receipt work?' },
+  { label: 'Fasting Rules', query: 'What are the fasting rules for blood tests?' },
+  { label: 'Test Prices', query: 'Show me test directory prices' },
+  { label: 'Operating Hours', query: 'What are your working hours?' },
+  { label: 'How to Book', query: 'How do I book an appointment?' },
+  { label: 'QR Receipts', query: 'How does the Digital QR Receipt work?' },
 ]
 
 function FormattedMessage({ text, isUser }) {
@@ -433,19 +433,20 @@ I didn't find an exact match for your question, but here is how I can assist you
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 print:hidden font-sans">
+    <div className="fixed bottom-4 right-4 z-40 print:hidden font-sans">
       {/* Floating Chatbot Toggle Button */}
       {!isOpen && (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all duration-200"
+          className="group relative flex h-13 w-13 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 active:scale-95 transition-all duration-150"
           aria-label="Open Medical Assistant Chatbot"
         >
-          <Bot className="h-7 w-7 transition-transform group-hover:rotate-12" />
+          <Bot className="h-6 w-6" aria-hidden="true" />
           {hasUnread && (
-            <span className="absolute -top-1 -right-1 flex h-4 w-4">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-4 w-4 bg-sky-500 border-2 border-white"></span>
+            <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
+              <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-sky-500 border-2 border-white dark:border-slate-900"></span>
             </span>
           )}
         </button>
@@ -453,73 +454,80 @@ I didn't find an exact match for your question, but here is how I can assist you
 
       {/* Chat Window Panel */}
       {isOpen && (
-        <div className="flex flex-col w-[370px] sm:w-[420px] h-[560px] max-h-[84vh] rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
-          
+        <div
+          role="dialog"
+          aria-label="LIS HealthBot assistant"
+          className="flex flex-col w-[calc(100vw-2rem)] sm:w-[390px] h-[520px] max-h-[82vh] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+        >
           {/* Header */}
-          <div className="flex items-center justify-between bg-slate-900 px-5 py-4 text-white">
-            <div className="flex items-center gap-3">
-              <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-inner">
-                <Bot className="h-6 w-6" />
-                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-slate-900" />
+          <div className="flex items-center justify-between bg-slate-900 px-4 py-3.5 text-white">
+            <div className="flex items-center gap-2.5">
+              <div className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
+                <Bot className="h-5 w-5" aria-hidden="true" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-slate-900" />
               </div>
               <div>
-                <h3 className="font-bold text-sm leading-none flex items-center gap-1.5 text-white">
+                <h3 className="font-semibold text-sm leading-none flex items-center gap-1.5 text-white">
                   LIS HealthBot
-                  <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                  <Sparkles className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
                 </h3>
-                <p className="text-[11px] text-slate-400 mt-1 font-medium">Virtual Medical Assistant</p>
+                <p className="text-[11px] text-slate-400 mt-1">Virtual Laboratory Assistant</p>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
               <button
+                type="button"
                 onClick={handleResetChat}
                 title="Reset Chat"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition"
+                aria-label="Reset chat conversation"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 title="Close Chat"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition"
+                aria-label="Close chat assistant"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
 
           {/* Messages Container */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50/70 dark:bg-slate-950/50">
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50 dark:bg-slate-950/60">
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                className={`flex gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {msg.sender === 'bot' && (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white mt-0.5 shadow-sm">
-                    <Bot className="h-4.5 w-4.5" />
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white mt-0.5">
+                    <Bot className="h-4 w-4" aria-hidden="true" />
                   </div>
                 )}
 
                 <div
-                  className={`max-w-[88%] rounded-2xl px-4 py-3 shadow-sm ${
+                  className={`max-w-[85%] rounded-xl px-3.5 py-2.5 ${
                     msg.sender === 'user'
-                      ? 'bg-blue-600 text-white rounded-br-none'
-                      : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-slate-700/90 rounded-bl-none'
+                      ? 'bg-blue-600 text-white rounded-br-xs'
+                      : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-xs'
                   }`}
                 >
                   {msg.isAi && (
-                    <div className="inline-flex items-center gap-1 text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mb-1.5 bg-blue-50 dark:bg-blue-950/70 px-2 py-0.5 rounded-full border border-blue-100 dark:border-blue-900">
-                      <Sparkles className="h-2.5 w-2.5" /> Gemini AI
+                    <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400 mb-1 bg-blue-50 dark:bg-blue-950/70 px-2 py-0.5 rounded border border-blue-100 dark:border-blue-900">
+                      <Sparkles className="h-2.5 w-2.5" aria-hidden="true" /> AI Assistant
                     </div>
                   )}
 
                   <FormattedMessage text={msg.text} isUser={msg.sender === 'user'} />
 
                   <div
-                    className={`mt-2 text-[10px] font-bold ${
-                      msg.sender === 'user' ? 'text-blue-200 text-right' : 'text-slate-400'
+                    className={`mt-1.5 text-[10px] font-medium tabular-nums ${
+                      msg.sender === 'user' ? 'text-blue-100 text-right' : 'text-slate-400'
                     }`}
                   >
                     {msg.timestamp}
@@ -527,17 +535,17 @@ I didn't find an exact match for your question, but here is how I can assist you
                 </div>
 
                 {msg.sender === 'user' && (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 mt-0.5">
-                    <User className="h-4.5 w-4.5" />
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 mt-0.5">
+                    <User className="h-4 w-4" aria-hidden="true" />
                   </div>
                 )}
               </div>
             ))}
 
             {isTyping && (
-              <div className="flex items-center gap-2 text-slate-400 italic text-[11px] pl-1">
-                <Bot className="h-3.5 w-3.5 animate-bounce text-blue-600" />
-                LIS HealthBot is typing...
+              <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs pl-1">
+                <Bot className="h-3.5 w-3.5 animate-bounce motion-reduce:animate-none text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <span>LIS HealthBot is typing...</span>
               </div>
             )}
 
@@ -545,12 +553,13 @@ I didn't find an exact match for your question, but here is how I can assist you
           </div>
 
           {/* Quick Action Suggestion Chips */}
-          <div className="px-3 py-2 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto flex gap-1.5 no-scrollbar">
+          <div className="px-3 py-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto flex gap-1.5 no-scrollbar">
             {QUICK_ACTIONS.map((action, idx) => (
               <button
                 key={idx}
+                type="button"
                 onClick={() => handleSendMessage(action.query)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200/80 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition"
+                className="inline-flex shrink-0 items-center rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-700 dark:hover:text-blue-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition"
               >
                 {action.label}
               </button>
@@ -563,24 +572,25 @@ I didn't find an exact match for your question, but here is how I can assist you
               e.preventDefault()
               handleSendMessage()
             }}
-            className="flex items-center gap-2 p-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900"
+            className="flex items-center gap-2 p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
           >
             <input
               type="text"
+              aria-label="Ask LIS HealthBot a question"
               placeholder="Ask about fasting, prices, booking..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              className="flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition"
+              className="flex-1 min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
             />
             <button
               type="submit"
               disabled={!input.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white disabled:opacity-40 hover:bg-blue-700 transition shrink-0"
+              aria-label="Send message"
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white disabled:opacity-40 hover:bg-blue-700 transition shrink-0"
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
-
         </div>
       )}
     </div>
