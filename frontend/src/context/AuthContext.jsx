@@ -1,6 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../lib/api.js'
-import { clearSession, getDashboardPath, loadSession, saveSession } from '../lib/authStorage.js'
+import {
+  clearSession,
+  getDashboardPath,
+  getTokenExpiryMs,
+  loadSession,
+  saveSession,
+} from '../lib/authStorage.js'
 import { AuthContext } from './AuthContext.js'
 
 export function AuthProvider({ children }) {
@@ -13,6 +19,39 @@ export function AuthProvider({ children }) {
     setUser(session.user)
     setToken(session.token)
   }
+
+  useEffect(() => {
+    const handleExpired = () => {
+      clearSession()
+      setUser(null)
+      setToken('')
+    }
+
+    window.addEventListener('auth:session-expired', handleExpired)
+
+    if (!token) {
+      return () => window.removeEventListener('auth:session-expired', handleExpired)
+    }
+
+    const expiryMs = getTokenExpiryMs(token)
+    if (!expiryMs) {
+      return () => window.removeEventListener('auth:session-expired', handleExpired)
+    }
+
+    const msUntilExpiry = expiryMs - Date.now()
+    if (msUntilExpiry <= 0) {
+      handleExpired()
+      return () => window.removeEventListener('auth:session-expired', handleExpired)
+    }
+
+    // Clamp to max 32-bit signed int (~24.8 days) so setTimeout never overflows
+    const timeoutId = setTimeout(handleExpired, Math.min(msUntilExpiry, 2147483647))
+
+    return () => {
+      clearTimeout(timeoutId)
+      window.removeEventListener('auth:session-expired', handleExpired)
+    }
+  }, [token])
 
   const login = async ({ email, password, rememberMe }) => {
     const response = await api.post('/auth/login', { email, password })
