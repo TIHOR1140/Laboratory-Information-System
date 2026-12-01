@@ -9,8 +9,8 @@ export function ProtectedRoute({ allowedRoles }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950/95 text-white">
-        <LoaderCircle className="h-8 w-8 animate-spin text-sky-300" />
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300">
+        <LoaderCircle className="h-7 w-7 animate-spin text-blue-600 dark:text-blue-400" />
       </div>
     )
   }
@@ -31,8 +31,8 @@ export function PublicOnlyRoute() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950/95 text-white">
-        <LoaderCircle className="h-8 w-8 animate-spin text-sky-300" />
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300">
+        <LoaderCircle className="h-7 w-7 animate-spin text-blue-600 dark:text-blue-400" />
       </div>
     )
   }

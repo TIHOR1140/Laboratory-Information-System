@@ -2,23 +2,29 @@ import { Calendar, Clock3, FlaskConical, ShieldCheck, Users2, LoaderCircle, Shie
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../hooks/useAuth.js'
 import { api } from '../lib/api.js'
+import { PageHeader } from '../components/ui/PageHeader.jsx'
+import { StatusBadge } from '../components/ui/StatusBadge.jsx'
 
 const dashboardMeta = {
   ADMIN: {
+    eyebrow: 'System Administration',
     title: 'Admin Dashboard',
-    description: 'System-wide control console. Manage user authentication, roles, security policies, and monitor system activities.',
+    description: 'Manage user authentication, diagnostic catalog, security policies, and monitor system audit activity.',
   },
   RECEPTIONIST: {
+    eyebrow: 'Reception Desk',
     title: 'Reception Dashboard',
     description: 'Manage patient onboarding, front-desk intake registers, schedule listings, and pre-processing queues.',
   },
   TECHNICIAN: {
+    eyebrow: 'Laboratory Console',
     title: 'Laboratory Dashboard',
-    description: 'Analyze diagnostics requests, process specimens, input test readings, and sign off verified results.',
+    description: 'Analyze diagnostic requests, process specimens, input test readings, and sign off verified results.',
   },
   PATIENT: {
+    eyebrow: 'Patient Portal',
     title: 'Patient Dashboard',
-    description: 'Welcome to your care space. Schedule test slots, view your diagnostics history, and manage medical settings.',
+    description: 'Schedule test slots, view your diagnostic history, and manage medical settings.',
   },
 }
 
@@ -46,7 +52,7 @@ export function DashboardPage({ role }) {
             api.get('/users'),
             api.get('/tests'),
             api.get('/appointments/all'),
-            api.get('/users/audit-logs')
+            api.get('/users/audit-logs'),
           ])
           setStats({
             usersCount: usersRes.data.users?.length || 0,
@@ -57,22 +63,23 @@ export function DashboardPage({ role }) {
         } else if (role === 'RECEPTIONIST') {
           const [apptRes, usersRes] = await Promise.all([
             api.get('/appointments/all'),
-            api.get('/users')
+            api.get('/users'),
           ])
-          const patients = usersRes.data.users?.filter(u => u.role === 'PATIENT') || []
+          const patients = usersRes.data.users?.filter((u) => u.role === 'PATIENT') || []
           setStats({
             usersCount: patients.length,
-            apptCount: apptRes.data?.filter(a => a.status === 'SCHEDULED').length || 0,
-            pendingInvoicesCount: apptRes.data?.filter(a => a.payment_status === 'PENDING').length || 0,
+            apptCount: apptRes.data?.filter((a) => a.status === 'SCHEDULED').length || 0,
+            pendingInvoicesCount: apptRes.data?.filter((a) => a.payment_status === 'PENDING').length || 0,
           })
         } else if (role === 'TECHNICIAN') {
           const [samplesRes, apptRes] = await Promise.all([
             api.get('/samples'),
-            api.get('/appointments/all')
+            api.get('/appointments/all'),
           ])
           setStats({
-            collectedSamplesCount: samplesRes.data.samples?.filter(s => s.status === 'COLLECTED' || s.status === 'PROCESSING').length || 0,
-            completedReportsCount: apptRes.data?.filter(a => a.status === 'COMPLETED').length || 0,
+            collectedSamplesCount:
+              samplesRes.data.samples?.filter((s) => s.status === 'COLLECTED' || s.status === 'PROCESSING').length || 0,
+            completedReportsCount: apptRes.data?.filter((a) => a.status === 'COMPLETED').length || 0,
           })
         }
       } catch (err) {
@@ -85,137 +92,148 @@ export function DashboardPage({ role }) {
     void fetchStats()
   }, [role])
 
-  // Custom cards according to role stats
   const cards = useMemo(() => {
     if (role === 'ADMIN') {
       return [
-        { label: 'System User Accounts', value: `${stats.usersCount} Registered`, icon: Users2 },
-        { label: 'Diagnostic Catalog Directory', value: `${stats.testsCount} active tests`, icon: FlaskConical },
-        { label: 'Diagnostic Bookings', value: `${stats.apptCount} appointments`, icon: Calendar },
-      ]
-    } else if (role === 'RECEPTIONIST') {
-      return [
-        { label: 'Patient Directory', value: `${stats.usersCount} onboarded`, icon: Users2 },
-        { label: 'Scheduled Queue', value: `${stats.apptCount} slots`, icon: Clock3 },
-        { label: 'Pending Invoices', value: `${stats.pendingInvoicesCount} invoices`, icon: Calendar },
-      ]
-    } else if (role === 'TECHNICIAN') {
-      return [
-        { label: 'Samples Queue', value: `${stats.collectedSamplesCount} specimens`, icon: FlaskConical },
-        { label: 'Certified reports', value: `${stats.completedReportsCount} completed`, icon: ShieldCheck },
-        { label: 'Security level', value: 'Technologist scope', icon: ShieldCheck },
-      ]
-    } else {
-      return [
-        { label: 'Account Profile', value: 'View and update your details', icon: Users2 },
-        { label: 'Self-service', value: 'Manage diagnostics bookings', icon: ShieldCheck },
-        { label: 'Care context', value: 'Personal laboratory account', icon: Calendar },
+        { label: 'User Accounts', value: stats.usersCount, subtext: 'Registered in system', icon: Users2 },
+        { label: 'Diagnostic Catalog', value: stats.testsCount, subtext: 'Active test profiles', icon: FlaskConical },
+        { label: 'Total Appointments', value: stats.apptCount, subtext: 'Diagnostic bookings', icon: Calendar },
       ]
     }
+    if (role === 'RECEPTIONIST') {
+      return [
+        { label: 'Patient Directory', value: stats.usersCount, subtext: 'Onboarded patients', icon: Users2 },
+        { label: 'Scheduled Queue', value: stats.apptCount, subtext: 'Active appointment slots', icon: Clock3 },
+        { label: 'Pending Invoices', value: stats.pendingInvoicesCount, subtext: 'Awaiting checkout', icon: Calendar },
+      ]
+    }
+    if (role === 'TECHNICIAN') {
+      return [
+        { label: 'Samples Queue', value: stats.collectedSamplesCount, subtext: 'Pending analysis', icon: FlaskConical },
+        { label: 'Certified Reports', value: stats.completedReportsCount, subtext: 'Signed off', icon: ShieldCheck },
+        { label: 'Access Scope', value: 'Technologist', subtext: 'Laboratory verified', icon: ShieldCheck },
+      ]
+    }
+    return [
+      { label: 'Account Profile', value: 'Active', subtext: 'View and update details', icon: Users2 },
+      { label: 'Self-Service', value: 'Enabled', subtext: 'Manage diagnostic bookings', icon: ShieldCheck },
+      { label: 'Care Context', value: 'Personal', subtext: 'Laboratory portal', icon: Calendar },
+    ]
   }, [role, stats])
 
   return (
     <div className="space-y-6">
-      {/* Welcome Hero Banner - Solid White */}
-      <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-600">Welcome back,</p>
-        <h2 className="mt-2 text-3.5xl font-extrabold tracking-tight text-slate-900">{meta.title}</h2>
-        <p className="mt-3 max-w-3xl text-sm md:text-base leading-relaxed text-slate-500 font-medium">{meta.description}</p>
+      <PageHeader
+        eyebrow={meta.eyebrow}
+        title={meta.title}
+        description={meta.description}
+      />
 
-        {/* Info Grid Cards */}
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {cards.map((card) => {
-            const Icon = card.icon
-            return (
-              <div 
-                key={card.label} 
-                className="group rounded-2xl border border-slate-200 bg-slate-50/50 p-5 hover:bg-white hover:-translate-y-1 hover:shadow-md transition-all duration-300 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm border border-slate-100 group-hover:bg-blue-50 transition-colors">
-                    <Icon className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <p className="mt-4 text-xs font-bold uppercase tracking-wider text-slate-400">{card.label}</p>
-                  <p className="mt-1 text-base font-bold text-slate-900 leading-tight">{card.value}</p>
-                </div>
+      {/* KPI Strip */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        {cards.map((card) => {
+          const Icon = card.icon
+          return (
+            <div
+              key={card.label}
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</span>
+                <Icon className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
               </div>
-            )
-          })}
-        </div>
+              <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50 tabular-nums">
+                {card.value}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{card.subtext}</p>
+            </div>
+          )
+        })}
       </section>
 
       {/* Details Row */}
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        
-        {/* Left Column: Admin Audit Logs OR Profile Specs */}
+      <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr] items-start">
         {role === 'ADMIN' ? (
-          <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100/50">
-                <ShieldAlert className="h-5 w-5" />
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 px-5 py-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <h3 className="text-lg font-bold text-slate-900">Security Audit Logs</h3>
-                <p className="text-xs text-slate-500">Live system-wide activities monitor.</p>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  Recent Audit Activity
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Latest system-wide administrative and clinical events.
+                </p>
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-xs">
+            <div>
               {loadingStats ? (
-                <div className="flex items-center justify-center gap-3 p-8 text-slate-500">
-                  <LoaderCircle className="h-4 w-4 animate-spin" /> Loading audit history...
+                <div className="flex items-center justify-center gap-2.5 p-8 text-slate-500 dark:text-slate-400 text-xs">
+                  <LoaderCircle className="h-4 w-4 animate-spin text-blue-600" /> Loading audit history...
                 </div>
               ) : auditLogs.length > 0 ? (
-                <div className="divide-y divide-slate-150">
-                  {auditLogs.map(log => (
-                    <div key={log.id} className="p-3 flex justify-between gap-3 items-center hover:bg-slate-50/50">
-                      <div>
-                        <span className="font-bold text-slate-800">{log.action}</span>
-                        <p className="text-slate-500 mt-0.5">{log.description}</p>
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                  {auditLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{log.action}</span>
+                        <p className="text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{log.description}</p>
                       </div>
-                      <div className="text-right shrink-0">
-                        <span className="inline-block bg-blue-50 text-blue-700 font-bold px-1.5 py-0.5 rounded text-[9px] border border-blue-100">
-                          {log.user_role || 'System'}
+                      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
+                        <StatusBadge status={log.user_role || 'SYSTEM'} label={log.user_role || 'System'} />
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                          {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
-                        <p className="text-slate-400 mt-1 text-[10px]">{new Date(log.created_at).toLocaleTimeString()}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="p-8 text-slate-500 text-center">No system actions audited yet.</p>
+                <p className="p-8 text-xs text-slate-500 dark:text-slate-400 text-center">
+                  No system actions audited yet.
+                </p>
               )}
             </div>
           </section>
         ) : (
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-600 mb-4">Credentials & Status</p>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-4">
+              Credentials &amp; Status
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2">
               <Info label="Full Name" value={`${user?.firstName || ''} ${user?.lastName || ''}`.trim()} />
               <Info label="Assigned Role" value={user?.role} highlight />
               <Info label="Email Address" value={user?.email} />
               <Info label="System Status" value={user?.isActive ? 'Active User' : 'Inactive'} status={user?.isActive} />
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Right Column: Framework Capabilities */}
-        <div className="rounded-3xl border border-blue-800 bg-gradient-to-br from-blue-900 to-blue-950 p-6 text-white shadow-md relative overflow-hidden flex flex-col justify-between min-h-[220px]">
-          {/* Subtle glow sphere */}
-          <div className="absolute -right-20 -top-20 h-48 w-48 rounded-full bg-blue-500/20 blur-[50px] pointer-events-none" />
-
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-300">Framework Capabilities</p>
-            <h3 className="mt-3 text-2.5xl font-bold leading-tight">LIS Core API is fully operational.</h3>
-            <p className="mt-3 text-sm leading-relaxed text-blue-100 font-medium">
-              The Laboratory Information System features live appointments bookings, receptionist demographic registries, invoicing checkout desks, and technician result transcription observations.
-            </p>
+        {/* System Status Summary */}
+        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              Platform Status
+            </span>
+            <StatusBadge status="ACTIVE" label="Operational" />
           </div>
-          
-          <div className="mt-4 pt-4 border-t border-white/10 text-xs text-blue-300 font-bold tracking-wider uppercase">
-            Laboratory Information System • All Modules Ready
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            LIS Core Services
+          </h2>
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            All clinical modules—appointment scheduling, receptionist demographic intake, billing checkout, specimen tracking, and certified report verification—are active and synchronized.
+          </p>
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Role Scope</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-200">{role}</span>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   )
@@ -225,15 +243,18 @@ function Info({ label, value, highlight, status }) {
   const isStatus = status !== undefined
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 hover:shadow-md hover:border-slate-350/80 transition-all duration-300">
-      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
+    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 p-3.5">
+      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
       {isStatus ? (
-        <div className="mt-2.5 flex items-center gap-2">
-          <span className={`h-2.5 w-2.5 rounded-full ${status ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
-          <p className="text-sm font-bold text-slate-800">{value}</p>
+        <div className="mt-1.5 flex items-center gap-2">
+          <StatusBadge status={status ? 'ACTIVE' : 'INACTIVE'} label={value} />
         </div>
       ) : (
-        <p className={`mt-2 text-sm font-bold ${highlight ? 'text-blue-600' : 'text-slate-800'}`}>
+        <p
+          className={`mt-1.5 text-sm font-semibold ${
+            highlight ? 'text-blue-600 dark:text-blue-400' : 'text-slate-900 dark:text-slate-100'
+          }`}
+        >
           {value || 'Not provided'}
         </p>
       )}

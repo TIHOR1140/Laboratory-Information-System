@@ -2,12 +2,21 @@ import { Link } from 'react-router-dom'
 
 export function NotFoundPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="max-w-md rounded-[2rem] border border-white/70 bg-white/75 p-8 text-center shadow-[0_18px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.28em] text-sky-700">Not found</p>
-        <h1 className="mt-3 text-3xl font-semibold text-slate-900">The page could not be located.</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-600">Use the sign-in page to continue to the LIS authentication module.</p>
-        <Link to="/login" className="mt-6 inline-flex rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-900/20">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 font-sans">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+          404 • Not Found
+        </p>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-50">
+          Page could not be located
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          Use the sign-in page to continue to the Life Care LIS portal.
+        </p>
+        <Link
+          to="/login"
+          className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700 transition"
+        >
           Go to Sign In
         </Link>
       </div>

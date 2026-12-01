@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CheckCircle2, LoaderCircle, ShieldAlert, ArrowRight, UserPlus, ArrowLeft } from 'lucide-react'
+import { CheckCircle2, LoaderCircle, ArrowRight, UserPlus, ArrowLeft } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
+import { AlertBanner } from '../components/ui/AlertBanner.jsx'
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -13,7 +14,6 @@ export function RegisterPage() {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // Password strength calculation
   const strength = useMemo(() => {
     const p = form.password
     if (!p) return 0
@@ -26,7 +26,7 @@ export function RegisterPage() {
   }, [form.password])
 
   const strengthText = ['Weak', 'Moderate', 'Good', 'Strong'][strength - 1] || 'Empty'
-  const strengthColor = ['bg-slate-200', 'bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-emerald-600'][strength]
+  const strengthColor = ['bg-slate-200 dark:bg-slate-700', 'bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-emerald-600'][strength]
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -43,7 +43,7 @@ export function RegisterPage() {
       const serverErrors = submitError?.response?.data?.errors
       if (serverErrors && typeof serverErrors === 'object') {
         const errorDetails = Object.entries(serverErrors)
-          .map(([field, msg]) => msg)
+          .map(([, msg]) => msg)
           .join(' ')
         setError(`${serverMessage ? `${serverMessage}: ` : ''}${errorDetails}`)
       } else {
@@ -82,29 +82,23 @@ export function RegisterPage() {
     setMessage('')
   }
 
+  const inputClass =
+    'block w-full min-w-0 max-w-full min-h-[44px] appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition'
+
   return (
     <div className="space-y-4">
-      {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 font-medium flex items-center gap-2">
-          <ShieldAlert className="h-4.5 w-4.5 shrink-0" />
-          {error}
-        </div>
-      )}
-
-      {message && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 font-medium flex items-center gap-2">
-          <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
-          {message}
-        </div>
-      )}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
+      {message && <AlertBanner tone="success">{message}</AlertBanner>}
 
       {registrationId && (
         <form onSubmit={handleVerify} className="space-y-4 text-slate-800 dark:text-slate-100">
-          <div className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+          <AlertBanner tone="info">
             Enter the 6-digit code sent to <strong>{form.email}</strong>. The code expires in 10 minutes.
-          </div>
+          </AlertBanner>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Email Verification Code</span>
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Email Verification Code
+            </span>
             <input
               type="text"
               inputMode="numeric"
@@ -114,24 +108,24 @@ export function RegisterPage() {
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
               placeholder="123456"
               required
-              className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 text-center text-lg tracking-[0.4em] text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-950 transition duration-150"
+              className={`${inputClass} text-center text-lg font-mono tracking-[0.4em]`}
             />
           </label>
           <button
             type="submit"
             disabled={loading || otp.length !== 6}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/10 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 transition"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 transition"
           >
-            {loading ? <LoaderCircle className="h-4 w-4 animate-spin text-white" /> : <CheckCircle2 className="h-4.5 w-4.5" />}
+            {loading ? <LoaderCircle className="h-4 w-4 animate-spin text-white" aria-hidden="true" /> : <CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
             Verify Email and Create Account
           </button>
           <button
             type="button"
             onClick={handleBackToRegistration}
             disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900 transition"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60 transition"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to Registration
           </button>
         </form>
@@ -139,36 +133,36 @@ export function RegisterPage() {
 
       <form onSubmit={handleSubmit} className={`space-y-4 text-slate-800 dark:text-slate-100${registrationId ? ' hidden' : ''}`}>
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Full Name</span>
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Full Name</span>
           <input
             type="text"
             value={form.name}
             onChange={(e) => setForm((c) => ({ ...c, name: e.target.value }))}
             placeholder="e.g. John Doe"
             required
-            className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-950 transition duration-150"
+            className={inputClass}
           />
         </label>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Date of Birth</span>
+          <label className="block space-y-1.5 min-w-0">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Date of Birth</span>
             <input
               type="date"
               value={form.dateOfBirth}
               onChange={(e) => setForm((c) => ({ ...c, dateOfBirth: e.target.value }))}
               required
-              className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-950 transition duration-150"
+              className={inputClass}
             />
           </label>
 
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gender</span>
+          <label className="block space-y-1.5 min-w-0">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Gender</span>
             <select
               value={form.gender}
               onChange={(e) => setForm((c) => ({ ...c, gender: e.target.value }))}
               required
-              className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-950 transition duration-150"
+              className={inputClass}
             >
               <option value="Male">Male</option>
               <option value="Female">Female</option>
@@ -178,49 +172,53 @@ export function RegisterPage() {
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Email Address</span>
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Email Address</span>
           <input
             type="email"
             value={form.email}
             onChange={(e) => setForm((c) => ({ ...c, email: e.target.value }))}
             placeholder="john@example.com"
             required
-            className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-950 transition duration-150"
+            className={inputClass}
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Phone Number</span>
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Phone Number</span>
           <input
             type="text"
             value={form.phone}
             onChange={(e) => setForm((c) => ({ ...c, phone: e.target.value }))}
             placeholder="07xxxxxxxx"
             required
-            className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-950 transition duration-150"
+            className={inputClass}
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Password</span>
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Password</span>
           <input
             type="password"
             value={form.password}
             onChange={(e) => setForm((c) => ({ ...c, password: e.target.value }))}
             placeholder="••••••••"
             required
-            className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-950 transition duration-150"
+            className={inputClass}
           />
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 block mt-1 tracking-tight">At least 8 characters, containing uppercase, lowercase, and a number.</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+            At least 8 characters, containing uppercase, lowercase, and a number.
+          </span>
         </label>
 
-        {/* Strength indicator */}
         {form.password && (
-          <div className="space-y-1.5 pt-1">
-            <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <span>Strength: <span className="font-extrabold text-slate-700 dark:text-slate-350">{strengthText}</span></span>
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span>
+                Password Strength:{' '}
+                <strong className="font-semibold text-slate-800 dark:text-slate-200">{strengthText}</strong>
+              </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-950 border dark:border-slate-800">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div className={`h-full ${strengthColor} transition-all duration-200`} style={{ width: `${(strength / 4) * 100}%` }} />
             </div>
           </div>
@@ -229,24 +227,26 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/10 hover:bg-blue-700 transition cursor-pointer"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 transition disabled:opacity-60"
         >
-          {loading ? <LoaderCircle className="h-4 w-4 animate-spin text-white" /> : <UserPlus className="h-4.5 w-4.5" />}
+          {loading ? <LoaderCircle className="h-4 w-4 animate-spin text-white" aria-hidden="true" /> : <UserPlus className="h-4 w-4" aria-hidden="true" />}
           Register Patient Profile
         </button>
       </form>
 
-      <div className="my-4 flex items-center justify-between gap-3">
-        <span className="h-[1px] flex-1 bg-slate-200 dark:bg-slate-800" />
-        <span className="text-xs font-semibold text-slate-400">Already registered?</span>
-        <span className="h-[1px] flex-1 bg-slate-200 dark:bg-slate-800" />
+      <div className="my-4 flex items-center gap-3">
+        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Already registered?</span>
+        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
       </div>
 
-      <p className="text-center text-sm text-slate-600 dark:text-slate-400 font-medium">
-        Back to portal sign in?{' '}
-        <Link to="/login" className="font-extrabold text-blue-600 dark:text-blue-400 hover:text-blue-750 transition flex items-center justify-center gap-1 mt-1">
+      <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+        <Link
+          to="/login"
+          className="inline-flex items-center justify-center gap-1 font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition"
+        >
           Sign In Now
-          <ArrowRight className="h-3.5 w-3.5" />
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </p>
     </div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Lock, Loader2, CheckCircle2 } from 'lucide-react'
 import { AuthShell } from '../components/AuthShell.jsx'
+import { AlertBanner } from '../components/ui/AlertBanner.jsx'
 import { api } from '../lib/api.js'
 
 export function ResetPasswordPage() {
@@ -43,7 +44,7 @@ export function ResetPasswordPage() {
       const serverErrors = err.response?.data?.errors
       if (serverErrors && typeof serverErrors === 'object') {
         const errorDetails = Object.entries(serverErrors)
-          .map(([field, msg]) => msg)
+          .map(([, msg]) => msg)
           .join(' ')
         setError(`${serverMessage ? `${serverMessage}: ` : ''}${errorDetails}`)
       } else {
@@ -61,27 +62,22 @@ export function ResetPasswordPage() {
       subtitle="Enter a strong new password for your account."
     >
       {success ? (
-        <div className="rounded-2xl border border-green-200 bg-green-50 p-6 text-center shadow-sm">
-          <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-green-500" />
-          <h3 className="mb-2 text-lg font-semibold text-green-800">Password Reset!</h3>
-          <p className="text-sm text-green-700">{message}</p>
-          <p className="mt-4 text-xs text-green-600">Redirecting to login...</p>
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 p-6 text-center">
+          <CheckCircle2 className="mx-auto mb-3 h-9 w-9 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-emerald-900 dark:text-emerald-100">Password Reset</h2>
+          <p className="mt-1.5 text-sm text-emerald-800 dark:text-emerald-200">{message}</p>
+          <p className="mt-3 text-xs text-emerald-700 dark:text-emerald-300">Redirecting to sign in...</p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-600 shadow-sm">
-              {error}
-            </div>
-          )}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
-          {/* New Password */}
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               New Password
             </span>
-            <div className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3.5 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all duration-150">
-              <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+            <div className="flex min-h-[44px] items-center gap-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition">
+              <Lock className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
               <input
                 type="password"
                 placeholder="••••••••"
@@ -89,18 +85,17 @@ export function ResetPasswordPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading || !token}
-                className="w-full border-0 bg-transparent text-slate-900 dark:text-white outline-none placeholder:text-slate-400 text-sm font-medium disabled:opacity-50"
+                className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm disabled:opacity-50"
               />
             </div>
           </label>
 
-          {/* Confirm Password */}
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Confirm New Password
             </span>
-            <div className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3.5 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all duration-150">
-              <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+            <div className="flex min-h-[44px] items-center gap-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition">
+              <Lock className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
               <input
                 type="password"
                 placeholder="••••••••"
@@ -108,27 +103,25 @@ export function ResetPasswordPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={loading || !token}
-                className="w-full border-0 bg-transparent text-slate-900 dark:text-white outline-none placeholder:text-slate-400 text-sm font-medium disabled:opacity-50"
+                className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm disabled:opacity-50"
               />
             </div>
           </label>
 
-          {/* Submit */}
           <button
             type="submit"
             disabled={loading || !token}
-            className="inline-flex w-full items-center justify-center rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/10 hover:bg-blue-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-70 disabled:active:scale-100 gap-2"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 transition disabled:opacity-60"
           >
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Reset Password'}
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : 'Reset Password'}
           </button>
 
-          {/* Back to Sign In */}
-          <div className="pt-2 text-center">
+          <div className="pt-1 text-center">
             <Link
               to="/login"
-              className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 transition"
+              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition"
             >
-              ← Back to Sign In
+              Back to Sign In
             </Link>
           </div>
         </form>

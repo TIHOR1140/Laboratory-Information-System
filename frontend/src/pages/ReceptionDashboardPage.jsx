@@ -18,8 +18,9 @@ import {
 } from 'lucide-react'
 import jsPDF from 'jspdf'
 import { api } from '../lib/api.js'
-
 import { socket } from '../lib/socket.js'
+import { PageHeader } from '../components/ui/PageHeader.jsx'
+import { AlertBanner } from '../components/ui/AlertBanner.jsx'
 
 export function ReceptionDashboardPage() {
   const [appointments, setAppointments] = useState([])
@@ -450,44 +451,40 @@ export function ReceptionDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Overview stats */}
-      <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between font-semibold">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-600">Reception Console</p>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Intake & Billing Register</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500 font-medium">
-              Onboard new patients, check in scheduled appointments, collect diagnostic sample barcodes, and log client payments.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2.5">
+      <PageHeader
+        eyebrow="Reception Console"
+        title="Intake & Billing Register"
+        description="Onboard new patients, check in scheduled appointments, collect diagnostic sample barcodes, and log client payments."
+        actions={
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <button
+              type="button"
               onClick={() => {
                 setShowRegForm(true)
                 setShowBookForm(false)
               }}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 text-xs font-bold transition shadow"
+              className="inline-flex h-10 flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 text-xs font-semibold transition"
             >
-              <UserPlus className="h-4 w-4" />
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
               Onboard Patient
             </button>
             <button
+              type="button"
               onClick={() => {
                 setShowBookForm(true)
                 setShowRegForm(false)
               }}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white px-5 py-3 text-xs font-bold transition shadow"
+              className="inline-flex h-10 flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-4 text-xs font-semibold transition"
             >
-              <PlusCircle className="h-4 w-4" />
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
               Book Walk-In
             </button>
           </div>
-        </div>
+        }
+      />
 
-        {message ? <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 font-medium">{message}</div> : null}
-        {error ? <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 font-medium">{error}</div> : null}
-      </section>
+      {message && <AlertBanner tone="success">{message}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       {/* Main grids */}
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
@@ -530,7 +527,7 @@ export function ReceptionDashboardPage() {
                       <div className="space-y-1.5 font-semibold">
                         <p className="font-extrabold text-slate-900 text-sm">{appt.patient_name}</p>
 
-                        <div className="flex items-center gap-1.5 text-[10px] text-slate-450">
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                           <Clock className="h-3.5 w-3.5 text-slate-400" />
                           <span>{formatDateTime(appt.appointment_date)}</span>
                         </div>
@@ -640,22 +637,22 @@ export function ReceptionDashboardPage() {
               </div>
 
               {/* Bill Details */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-150 text-xs space-y-2.5 text-slate-500 font-semibold">
-                <p>Client Name: <span className="font-bold text-slate-900">{activeInvoice.patient_name}</span></p>
-                <p>Invoice ID: <span className="font-bold text-slate-700 uppercase">{activeInvoice.id.slice(0, 8)}</span></p>
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-2.5 text-slate-600 dark:text-slate-300 font-medium">
+                <p>Client Name: <span className="font-bold text-slate-900 dark:text-slate-100">{activeInvoice.patient_name}</span></p>
+                <p>Invoice ID: <span className="font-bold text-slate-700 dark:text-slate-300 uppercase">{activeInvoice.id.slice(0, 8)}</span></p>
                 <p>Billing Status:
-                  <span className={`ml-1.5 font-extrabold ${activeInvoice.payment_status === 'PAID' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                  <span className={`ml-1.5 font-extrabold ${activeInvoice.payment_status === 'PAID' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                     {activeInvoice.payment_status}
                   </span>
                 </p>
 
-                <div className="border-t border-slate-200 pt-2.5">
-                  <p className="font-bold text-slate-800 mb-1">Ordered Panels:</p>
-                  <ul className="space-y-1 pl-3 list-disc">
+                <div className="border-t border-slate-200 dark:border-slate-700 pt-2.5">
+                  <p className="font-bold text-slate-800 dark:text-slate-200 mb-1">Ordered Panels:</p>
+                  <ul className="space-y-1 pl-3 list-disc tabular-nums">
                     {activeInvoice.tests?.map((t) => (
                       <li key={t.id || t.code} className="flex justify-between">
                         <span>{t.name}</span>
-                        <span className="font-bold text-slate-850">LKR {parseFloat(t.price).toFixed(2)}</span>
+                        <span className="font-bold text-slate-900 dark:text-slate-100">LKR {parseFloat(t.price).toFixed(2)}</span>
                       </li>
                     ))}
                   </ul>
@@ -686,7 +683,7 @@ export function ReceptionDashboardPage() {
                     <select
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-slate-955 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
+                      className="block w-full min-w-0 max-w-full min-h-[44px] appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-slate-900 dark:text-slate-100 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
                     >
                       <option value="CASH">Cash Transaction</option>
                       <option value="CARD">Card POS Terminal</option>
@@ -711,7 +708,7 @@ export function ReceptionDashboardPage() {
             </form>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-200 rounded-2xl min-h-[300px]">
-              <Receipt className="h-10 w-10 text-slate-350" />
+              <Receipt className="h-10 w-10 text-slate-400" aria-hidden="true" />
               <h4 className="font-bold text-slate-800 mt-3">No Invoice Active</h4>
               <p className="text-xs text-slate-500 font-medium mt-1 max-w-xs">Select "Checkout Bill" next to any patient queue item to review invoice breakdown and log payments.</p>
             </div>
@@ -721,8 +718,8 @@ export function ReceptionDashboardPage() {
 
       {/* Patient Register Modal Overlay */}
       {showRegForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-3xl border border-slate-205 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <UserPlus className="h-5 w-5 text-blue-600" />
@@ -745,7 +742,7 @@ export function ReceptionDashboardPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full bg-blue-600 hover:bg-blue-750 text-white font-bold py-3 text-sm rounded-2xl transition flex items-center justify-center gap-2 mt-4"
+                className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-lg transition flex items-center justify-center gap-2 mt-4"
               >
                 {saving && <LoaderCircle className="h-4 w-4 animate-spin" />}
                 Onboard Patient
@@ -757,8 +754,8 @@ export function ReceptionDashboardPage() {
 
       {/* Book walk in modal */}
       {showBookForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-3xl border border-slate-205 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl flex flex-col max-h-[90vh]">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <PlusCircle className="h-5 w-5 text-blue-600" />
@@ -776,7 +773,7 @@ export function ReceptionDashboardPage() {
                   value={bookForm.patientId}
                   onChange={(e) => setBookForm(c => ({ ...c, patientId: e.target.value }))}
                   required
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-955 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
+                  className="block w-full min-w-0 max-w-full min-h-[44px] appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-slate-900 dark:text-slate-100 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
                 >
                   <option value="">-- Choose registered patient --</option>
                   {patients.map(p => (
@@ -794,7 +791,7 @@ export function ReceptionDashboardPage() {
                   value={bookForm.date}
                   onChange={(e) => setBookForm(c => ({ ...c, date: e.target.value }))}
                   required
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-955 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
+                  className="block w-full min-w-0 max-w-full min-h-[44px] appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-slate-900 dark:text-slate-100 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
                 />
               </label>
 
@@ -805,7 +802,7 @@ export function ReceptionDashboardPage() {
                   onChange={(e) => setBookForm(c => ({ ...c, reason: e.target.value }))}
                   placeholder="e.g. Prescribed HbA1c glucose levels check"
                   required
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-955 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
+                  className="block w-full min-w-0 max-w-full min-h-[44px] appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-slate-900 dark:text-slate-100 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
                 />
               </label>
 
@@ -922,7 +919,7 @@ export function ReceptionDashboardPage() {
                 <Printer className="h-4 w-4 text-blue-600" />
                 Specimen Label Preview
               </h3>
-              <button onClick={() => setActiveLabelAppt(null)} className="rounded-full p-1.5 hover:bg-slate-150 text-slate-400 transition">
+              <button type="button" onClick={() => setActiveLabelAppt(null)} aria-label="Close label preview" className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1069,7 +1066,7 @@ export function ReceptionDashboardPage() {
                   <div className="text-center pb-4 border-b-2 border-slate-900">
                     <h2 className="text-2xl font-extrabold uppercase tracking-widest text-slate-900">Laboratory Information System (LIS)</h2>
                     <p className="text-xs font-bold text-blue-600 uppercase tracking-widest mt-1">Medical Diagnostics Clinic &amp; Laboratory Services</p>
-                    <p className="text-xxs text-slate-400 mt-0.5">Colombo, Sri Lanka • Tel: +94 11 234 5678</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Colombo, Sri Lanka • Tel: +94 11 234 5678</p>
                   </div>
 
                   {/* Patient/Metadata Panel */}
@@ -1143,7 +1140,7 @@ export function ReceptionDashboardPage() {
                         </div>
                       </div>
                       
-                      <div className="h-[1.5px] w-56 bg-slate-350 mt-1 mb-1.5" />
+                      <div className="h-[1.5px] w-56 bg-slate-300 mt-1 mb-1.5" />
                       <p className="font-bold text-slate-800 text-[11px]">LIS Certified Medical Officer</p>
                       <p className="text-[10px] text-slate-400 font-medium leading-tight">Head of Diagnostic Pathology &amp; Clinical Services</p>
                     </div>
@@ -1276,7 +1273,7 @@ function TextField({ label, value, onChange, placeholder, type = 'text' }) {
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         required
-        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm text-slate-950 placeholder:text-slate-350 transition duration-150"
+        className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 transition"
       />
     </label>
   )

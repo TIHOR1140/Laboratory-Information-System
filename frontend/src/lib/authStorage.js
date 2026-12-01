@@ -12,6 +12,18 @@ export function saveSession(session, rememberMe = true) {
   storage.setItem(USER_KEY, JSON.stringify(session.user))
 }
 
+export function getTokenExpiryMs(token) {
+  try {
+    const payloadPart = token.split('.')[1]
+    if (!payloadPart) return null
+    const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(atob(base64))
+    return typeof payload.exp === 'number' ? payload.exp * 1000 : null
+  } catch {
+    return null
+  }
+}
+
 export function loadSession() {
   const storages = [localStorage, sessionStorage]
 
@@ -20,6 +32,12 @@ export function loadSession() {
     const user = storage.getItem(USER_KEY)
 
     if (token && user) {
+      const expiryMs = getTokenExpiryMs(token)
+      if (expiryMs && expiryMs <= Date.now()) {
+        clearSession()
+        return null
+      }
+
       return {
         token,
         user: JSON.parse(user),
