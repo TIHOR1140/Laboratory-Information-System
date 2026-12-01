@@ -6,10 +6,15 @@ const teal = '#008B8B'
 const grey = '#64748B'
 
 async function loadImage(path) {
-  const image = new Image()
-  image.src = path
-  await image.decode()
-  return image
+  try {
+    const image = new Image()
+    image.src = path
+    await image.decode()
+    return image
+  } catch (error) {
+    console.warn('Image unavailable:', path)
+    return null
+  }
 }
 
 export async function generateLabReport(appointment, results) {
@@ -21,8 +26,10 @@ export async function generateLabReport(appointment, results) {
 
   const pdf = new jsPDF('p', 'mm', 'a4')
 
-  function addImage(image, x, y, width, height) {
-    const scale = Math.min(
+ function addImage(image, x, y, width, height) {
+  if (!image) return
+
+  const scale = Math.min(
       width / image.naturalWidth,
       height / image.naturalHeight
     )
@@ -179,7 +186,7 @@ export async function generateLabReport(appointment, results) {
   pdf.line(14, y + 3, 196, y + 3)
 
   addImage(signature, 16, y + 7, 80, 30)
-  addImage(seal, 151, y + 7, 35, 35)
+  addImage(seal, 40, y + 5, 35, 35)
 
   text('LIS Certified Medical Officer', 16, y + 43, 9)
   text('Head of Diagnostic Pathology', 16, y + 48, 8, grey)
