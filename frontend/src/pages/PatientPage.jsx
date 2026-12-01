@@ -15,7 +15,7 @@ import {
   FileCheck2,
   CreditCard,
 } from 'lucide-react'
-import jsPDF from 'jspdf'
+import { generateLabReport } from '../utils/generateLabReport.js'
 import { api } from '../lib/api.js'
 import { socket } from '../lib/socket.js'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
@@ -185,207 +185,23 @@ export function PatientPage() {
     window.print()
   }
 
-  const handleDownloadPDF = async () => {
-    if (!activeReportAppt) return
+    const handleDownloadPDF = async () => {
+    if (!activeReportAppt || !reportResults.length) return
+
     setDownloadingPDF(true)
 
     try {
-      const pdf = new jsPDF({
-        orientation: 'p',
-        unit: 'mm',
-        format: 'a4',
-      })
-
-      const margin = 20
-      const pageWidth = pdf.internal.pageSize.getWidth()
-      const contentWidth = pageWidth - 2 * margin
-      let y = 25
-
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(16)
-      pdf.setTextColor(15, 23, 42)
-      pdf.text('LABORATORY INFORMATION SYSTEM (LIS)', pageWidth / 2, y, { align: 'center' })
-
-      y += 6
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(9)
-      pdf.setTextColor(37, 99, 235)
-      pdf.text('MEDICAL DIAGNOSTICS CLINIC & LABORATORY SERVICES', pageWidth / 2, y, { align: 'center' })
-
-      y += 5
-      pdf.setFont('helvetica', 'normal')
-      pdf.setFontSize(8)
-      pdf.setTextColor(100, 116, 139)
-      pdf.text('Colombo, Sri Lanka  |  Tel: +94 11 234 5678', pageWidth / 2, y, { align: 'center' })
-
-      y += 8
-      pdf.setDrawColor(15, 23, 42)
-      pdf.setLineWidth(0.5)
-      pdf.line(margin, y, pageWidth - margin, y)
-
-      y += 8
-      pdf.setFillColor(248, 250, 252)
-      pdf.setDrawColor(226, 232, 240)
-      pdf.setLineWidth(0.2)
-      pdf.roundedRect(margin, y, contentWidth, 35, 3, 3, 'FD')
-
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(9)
-      pdf.setTextColor(71, 85, 105)
-
-      const textYStart = y + 7
-      pdf.text('Patient Name:', margin + 6, textYStart)
-      pdf.text('Appointment:', margin + 6, textYStart + 7)
-      pdf.text('Barcode Sample:', margin + 6, textYStart + 14)
-
-      pdf.text('Report Code:', margin + 105, textYStart)
-      pdf.text('Status:', margin + 105, textYStart + 7)
-      pdf.text('Completed Date:', margin + 105, textYStart + 14)
-      pdf.text('Time:', margin + 105, textYStart + 20)
-
-      pdf.setFont('helvetica', 'normal')
-      pdf.setTextColor(15, 23, 42)
-      pdf.text(activeReportAppt.patient_name || 'Patient', margin + 35, textYStart)
-      pdf.text(formatDateTime(activeReportAppt.appointment_date), margin + 35, textYStart + 7)
-      pdf.text(activeReportAppt.barcode || 'N/A', margin + 35, textYStart + 14)
-
-      pdf.text(activeReportAppt.id.slice(0, 8).toUpperCase(), margin + 135, textYStart)
-
-      pdf.setFont('helvetica', 'bold')
-      pdf.setTextColor(16, 185, 129)
-      pdf.text('CERTIFIED', margin + 135, textYStart + 7)
-
-      pdf.setFont('helvetica', 'normal')
-      pdf.setTextColor(15, 23, 42)
-      const compDate = activeReportAppt.updated_at ? new Date(activeReportAppt.updated_at) : new Date()
-      pdf.text(
-        compDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }),
-        margin + 135,
-        textYStart + 14
+      await generateLabReport(
+        activeReportAppt,
+        reportResults
       )
-      pdf.text(compDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }), margin + 135, textYStart + 20)
-
-      y += 46
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(10)
-      pdf.setTextColor(100, 116, 139)
-      pdf.text('DIAGNOSTIC PANELS', margin, y)
-
-      y += 6
-      pdf.setDrawColor(203, 213, 225)
-      pdf.line(margin, y, pageWidth - margin, y)
-
-      y += 6
-      pdf.setFontSize(8.5)
-      pdf.text('Test Parameter', margin + 2, y)
-      pdf.text('Observed Value', margin + 60, y)
-      pdf.text('Reference Range', margin + 100, y)
-      pdf.text('Measurement Unit', margin + 145, y)
-
-      y += 4
-      pdf.line(margin, y, pageWidth - margin, y)
-
-      pdf.setFont('helvetica', 'normal')
-      pdf.setTextColor(51, 65, 85)
-
-      let lastTestName = ''
-      for (const res of reportResults) {
-        if (res.test_name !== lastTestName) {
-          y += 6
-          pdf.setFont('helvetica', 'bold')
-          pdf.setFontSize(9)
-          pdf.setTextColor(30, 58, 138)
-          pdf.text(`${res.test_name} (${res.test_code.toUpperCase()})`, margin, y)
-          lastTestName = res.test_name
-          y += 2
-        }
-
-        y += 6
-        const displayName = res.parameter_name || res.test_name
-        pdf.setFont('helvetica', 'bold')
-        pdf.setFontSize(8.5)
-        pdf.setTextColor(15, 23, 42)
-        pdf.text(displayName, margin + 4, y)
-
-        if (res.is_normal) {
-          pdf.setTextColor(15, 23, 42)
-          pdf.text(String(res.result_value), margin + 60, y)
-        } else {
-          pdf.setTextColor(225, 29, 72)
-          pdf.setFont('helvetica', 'bold')
-          pdf.text(`${res.result_value}  (ABNORMAL)`, margin + 60, y)
-          pdf.setFont('helvetica', 'normal')
-        }
-
-        pdf.setTextColor(71, 85, 105)
-        pdf.text(res.reference_range || '', margin + 100, y)
-        pdf.text(res.unit || '', margin + 145, y)
-
-        y += 2
-        pdf.setDrawColor(241, 245, 249)
-        pdf.line(margin, y + 1, pageWidth - margin, y + 1)
-      }
-
-      y += 18
-      try {
-        const sealImg = new Image()
-        sealImg.crossOrigin = 'anonymous'
-        sealImg.src = '/lab-seal.png'
-        if (sealImg.complete && sealImg.naturalWidth) {
-          pdf.addImage(sealImg, 'PNG', margin + 35, y - 6, 26, 26, undefined, 'FAST')
-        }
-      } catch (sealErr) {
-        console.warn('Seal could not be added to PDF:', sealErr)
-      }
-
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(8)
-      pdf.setTextColor(100, 116, 139)
-      pdf.text('AUTHORIZED SIGNATORY', margin, y)
-
-      y += 7
-      pdf.setFont('times', 'italic')
-      pdf.setFontSize(13)
-      pdf.setTextColor(30, 58, 138)
-      pdf.text('Dr. H. K. Jayawardena', margin, y)
-
-      y += 2
-      pdf.setDrawColor(203, 213, 225)
-      pdf.setLineWidth(0.4)
-      pdf.line(margin, y, margin + 65, y)
-
-      y += 5
-      pdf.setFont('helvetica', 'bold')
-      pdf.setFontSize(8.5)
-      pdf.setTextColor(15, 23, 42)
-      pdf.text('LIS Certified Medical Officer', margin, y)
-
-      pdf.setFont('helvetica', 'normal')
-      pdf.setTextColor(100, 116, 139)
-      pdf.setFontSize(7.5)
-      y += 4
-      pdf.text('Head of Diagnostic Pathology & Clinical Services', margin, y)
-
-      const rightX = margin + 100
-      pdf.setFont('helvetica', 'bold')
-      pdf.setTextColor(71, 85, 105)
-      pdf.text('Report Generated Electronically', rightX, y - 9)
-
-      pdf.setFont('helvetica', 'normal')
-      pdf.setTextColor(148, 163, 184)
-      pdf.setFontSize(7)
-      pdf.text('This is an authentic system generated medical report.', rightX, y - 5)
-      pdf.text(`Verify online using Barcode Reference: ${activeReportAppt.barcode || 'N/A'}`, rightX, y - 1)
-
-      pdf.save(`LIS_Report_${activeReportAppt.barcode || activeReportAppt.id.slice(0, 8)}.pdf`)
     } catch (err) {
       console.error('PDF generation error:', err)
-      setError('Could not download PDF. Please try printing or use another browser.')
+      setError('Unable to generate laboratory report.')
     } finally {
       setDownloadingPDF(false)
     }
   }
-
   const toggleTestSelection = (testId) => {
     setSelectedTests((current) =>
       current.includes(testId) ? current.filter((id) => id !== testId) : [...current, testId]
