@@ -11,10 +11,10 @@ async function loadImage(path) {
     image.src = path
     await image.decode()
     return image
-  } catch (error) {
-    console.warn('Image unavailable:', path)
-    return null
-  }
+  } catch {
+  console.warn('Image unavailable:', path)
+  return null
+}
 }
 
 export async function generateLabReport(
@@ -134,9 +134,9 @@ export async function generateLabReport(
     pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(9)
 
-    const lines = columns.map(([value, x, width]) =>
-      pdf.splitTextToSize(String(value ?? 'N/A'), width)
-    )
+    const lines = columns.map(([value, , width]) =>
+  pdf.splitTextToSize(String(value ?? 'N/A'), width)
+)
 
     const rowHeight = Math.max(
       12,

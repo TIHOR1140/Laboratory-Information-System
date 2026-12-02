@@ -934,7 +934,8 @@ export function ReceptionDashboardPage() {
                   {downloadingPDF ? 'Downloading...' : 'Download PDF'}
                 </button>
                 <button
-                  onClick={() => window.print()}
+                  onClick={handlePrintReport}
+disabled={loadingReport || downloadingPDF || !reportResults.length}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition"
                 >
                   <Printer className="h-3.5 w-3.5" />

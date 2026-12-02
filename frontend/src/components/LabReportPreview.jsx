@@ -31,7 +31,6 @@ export default function LabReportPreview({
   useEffect(() => {
     let cancelled = false
 
-    setSignatureReady(false)
 
     if (showSignature) {
       const signature = new Image()
