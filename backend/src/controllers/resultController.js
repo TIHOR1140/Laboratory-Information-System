@@ -2,6 +2,54 @@ const pool = require('../config/db')
 const HttpError = require('../utils/httpError')
 const { logAudit } = require('../services/auditService')
 const { checkIsNormal } = require('../utils/referenceRange')
+const { sendReportReadyEmail } = require('../services/emailService')
+const { generateReportPdfBuffer } = require('../utils/reportPdfGenerator')
+
+async function dispatchReportReadyEmail(appointmentId) {
+  const apptRes = await pool.query(
+    `
+      SELECT a.*, u.name as patient_name, u.email as patient_email, s.barcode
+      FROM appointments a
+      JOIN users u ON a.patient_id = u.id
+      LEFT JOIN samples s ON a.id = s.appointment_id
+      WHERE a.id = $1
+    `,
+    [appointmentId]
+  )
+
+  if (apptRes.rows.length === 0) return
+  const appointment = apptRes.rows[0]
+  if (!appointment.patient_email) return
+
+  const resultsRes = await pool.query(
+    `
+      SELECT tr.*,
+             t.name as test_name,
+             t.code as test_code,
+             COALESCE(tp.name, t.name) as parameter_name,
+             COALESCE(tr.unit, tp.unit, t.unit) as unit,
+             COALESCE(tr.reference_range, tp.reference_range, t.reference_range) as reference_range
+      FROM test_results tr
+      JOIN tests t ON tr.test_id = t.id
+      LEFT JOIN test_parameters tp ON tr.parameter_id = tp.id
+      WHERE tr.appointment_id = $1
+      ORDER BY t.name, tp.display_order ASC, tr.entered_at ASC
+    `,
+    [appointmentId]
+  )
+
+  const results = resultsRes.rows
+  const pdfBuffer = await generateReportPdfBuffer(appointment, results)
+  const testNames = [...new Set(results.map((r) => r.test_name).filter(Boolean))]
+
+  await sendReportReadyEmail({
+    toEmail: appointment.patient_email,
+    patientName: appointment.patient_name,
+    appointment,
+    testNames,
+    pdfBuffer,
+  })
+}
 
 async function getResultsByAppointment(req, res) {
   const { appointmentId } = req.params
@@ -127,6 +175,11 @@ async function submitResults(req, res) {
     } catch (socketErr) {
       console.error('Failed to broadcast status update:', socketErr.message)
     }
+
+    // Send report-ready email with PDF attachment in background
+    dispatchReportReadyEmail(appointmentId).catch((emailErr) => {
+      console.error('Failed to dispatch report-ready email:', emailErr.message)
+    })
 
     res.status(200).json({ message: 'Results submitted successfully and appointment marked as completed.' })
   } catch (error) {

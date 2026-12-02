@@ -191,11 +191,11 @@ export function PatientPage() {
     setDownloadingPDF(true)
 
     try {
-     await generateLabReport(
-  activeReportAppt,
-  reportResults,
-  { showSignature: true }
-)
+      await generateLabReport(
+        activeReportAppt,
+        reportResults,
+        { showSignature: true }
+      )
     } catch (err) {
       console.error('PDF generation error:', err)
       setError('Unable to generate laboratory report.')
@@ -858,7 +858,7 @@ export function PatientPage() {
                   Authorized Signatory
                 </p>
                 <div className="h-10 flex items-end">
-                  <span className="font-serif italic text-base text-blue-900">Dr. H. K. Jayawardena</span>
+                  <span className="font-serif italic text-base text-blue-900">[Put Doctor / Officer Name Here]</span>
                 </div>
                 <div className="h-[1px] w-48 bg-slate-300 mt-1 mb-1.5" />
                 <p className="font-semibold text-slate-800 text-[11px]">LIS Certified Medical Officer</p>

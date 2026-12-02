@@ -166,7 +166,163 @@ async function sendPasswordResetEmail(toEmail, resetLink, userName) {
   console.log(`======================================================\n`)
 }
 
+async function sendReportReadyEmail({ toEmail, patientName, appointment, testNames = [], pdfBuffer }) {
+  const reportCode = String(appointment.id || '').slice(0, 8).toUpperCase()
+  const barcode = appointment.barcode || reportCode
+  const filename = `LIS_Report_${barcode}.pdf`
+  const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '')
+  const verifyUrl = appointment.barcode ? `${frontendUrl}/verify/${appointment.barcode}` : `${frontendUrl}/login`
+
+  const completedDate = appointment.updated_at ? new Date(appointment.updated_at) : new Date()
+  const formattedCompleted = completedDate.toLocaleString('en-US', {
+    weekday: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+  const panelsList = testNames.length > 0 ? testNames.join(', ') : 'Diagnostic Laboratory Panel'
+  const subject = `Your Laboratory Diagnostics Report is Ready (${barcode})`
+
+  const htmlContent = `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px; background-color: #f8fafc; color: #0f172a;">
+      <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
+        <div style="background-color: #1e3a8a; padding: 22px 24px; text-align: center;">
+          <h1 style="margin: 0; color: #ffffff; font-size: 18px; letter-spacing: 1px; text-transform: uppercase;">Laboratory Information System (LIS)</h1>
+          <p style="margin: 6px 0 0; color: #bfdbfe; font-size: 12px; font-weight: 600;">Medical Diagnostics Clinic &amp; Laboratory Services</p>
+        </div>
+
+        <div style="padding: 28px 24px;">
+          <p style="margin: 0 0 14px; font-size: 15px; font-weight: 600; color: #0f172a;">
+            Dear ${patientName || 'Valued Patient'},
+          </p>
+          <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #334155;">
+            Your laboratory diagnostic results have been reviewed, certified, and are now ready. A copy of your official signed laboratory report is attached to this email as a PDF document.
+          </p>
+
+          <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin: 20px 0;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+              <tr>
+                <td style="padding: 6px 0; color: #64748b; font-weight: 600; width: 40%;">Report Code:</td>
+                <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">${reportCode}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Sample Barcode:</td>
+                <td style="padding: 6px 0; color: #1d4ed8; font-weight: 700; font-family: monospace;">${appointment.barcode || 'N/A'}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Tests Completed:</td>
+                <td style="padding: 6px 0; color: #0f172a; font-weight: 600;">${panelsList}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Completed On:</td>
+                <td style="padding: 6px 0; color: #0f172a;">${formattedCompleted}</td>
+              </tr>
+              <tr>
+                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Status:</td>
+                <td style="padding: 6px 0; color: #059669; font-weight: 700;">CERTIFIED</td>
+              </tr>
+            </table>
+          </div>
+
+          <div style="text-align: center; margin: 26px 0;">
+            <a href="${verifyUrl}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; display: inline-block;">
+              Verify / View Report Online
+            </a>
+          </div>
+
+          <p style="margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: #475569;">
+            <strong>Attached File:</strong> ${filename}
+          </p>
+          <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #64748b;">
+            If you have any questions about your results, please consult your physician or contact our laboratory desk at +94 11 234 5678.
+          </p>
+        </div>
+
+        <div style="background-color: #f1f5f9; padding: 14px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
+          <p style="margin: 0; font-size: 11px; color: #64748b;">
+            Confidential Medical Communication • Clinical LIS Workspace © 2026
+          </p>
+        </div>
+      </div>
+    </div>
+  `
+
+  const textContent = [
+    `Dear ${patientName || 'Valued Patient'},`,
+    '',
+    'Your laboratory diagnostic results have been reviewed, certified, and are now ready.',
+    'Your official laboratory report PDF is attached to this email.',
+    '',
+    `Report Code: ${reportCode}`,
+    `Sample Barcode: ${appointment.barcode || 'N/A'}`,
+    `Tests Completed: ${panelsList}`,
+    `Completed On: ${formattedCompleted}`,
+    `Status: CERTIFIED`,
+    '',
+    `Verify online: ${verifyUrl}`,
+    '',
+    'Clinical LIS Workspace © 2026',
+  ].join('\n')
+
+  if (transporter) {
+    try {
+      await transporter.sendMail({
+        from: smtpFrom,
+        to: toEmail,
+        subject,
+        text: textContent,
+        html: htmlContent,
+        attachments: pdfBuffer
+          ? [{ filename, content: pdfBuffer, contentType: 'application/pdf' }]
+          : [],
+      })
+      console.log(`[SMTP] Report email with PDF successfully sent to ${toEmail}`)
+      return
+    } catch (error) {
+      console.error('[SMTP] Failed to send report email, falling back:', error.message)
+    }
+  }
+
+  if (resendClient) {
+    try {
+      const response = await resendClient.emails.send({
+        from: resendFrom,
+        to: toEmail,
+        subject,
+        html: htmlContent,
+        text: textContent,
+        attachments: pdfBuffer
+          ? [{ filename, content: pdfBuffer }]
+          : [],
+      })
+      if (response.error) throw new Error(response.error.message || 'Resend API Error')
+      console.log(`[Resend] Report email with PDF successfully sent to ${toEmail}`)
+      return
+    } catch (error) {
+      console.error('[Resend] Failed to send report email via Resend:', error.message)
+    }
+  }
+
+  // Fallback: Log to file
+  const logDir = path.join(__dirname, '../../tmp')
+  if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true })
+  const logPath = path.join(logDir, 'sent_emails.log')
+  fs.appendFileSync(
+    logPath,
+    `[${new Date().toISOString()}] To: ${toEmail} | Patient: ${patientName} | Report: ${filename} (${pdfBuffer ? pdfBuffer.length : 0} bytes)\n`
+  )
+
+  console.log(`\n======================================================`)
+  console.log(`[EMAIL SERVICE MOCK] Report Ready Email -> ${toEmail}`)
+  console.log(`[EMAIL SERVICE MOCK] Attachment: ${filename} (${pdfBuffer ? pdfBuffer.length : 0} bytes)`)
+  console.log(`======================================================\n`)
+}
+
 module.exports = {
   sendOTPEmail,
   sendPasswordResetEmail,
+  sendReportReadyEmail,
 }
