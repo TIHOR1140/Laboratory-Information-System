@@ -77,17 +77,21 @@ export function PatientPage() {
     }
   }
 
-  useEffect(() => {
+
+useEffect(() => {
+  void loadPageData()
+
+  const handleStatusUpdate = () => {
     void loadPageData()
+  }
 
-    socket.on('status-update', () => {
-      void loadPageData()
-    })
+  socket.on('status-update', handleStatusUpdate)
 
-    return () => {
-      socket.off('status-update')
-    }
-  }, [])
+  return () => {
+    socket.off('status-update', handleStatusUpdate)
+  }
+}, [])
+
 
   const stats = useMemo(() => {
     const scheduled = appointments.filter((a) => a.status === 'SCHEDULED').length
