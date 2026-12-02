@@ -1,6 +1,7 @@
 const pool = require('../config/db')
 const HttpError = require('../utils/httpError')
 const { logAudit } = require('../services/auditService')
+const { sendResultReadySms } = require('../services/smsService')
 const { checkIsNormal } = require('../utils/referenceRange')
 const { sendReportReadyEmail } = require('../services/emailService')
 const { generateReportPdfBuffer } = require('../utils/reportPdfGenerator')
@@ -163,6 +164,57 @@ async function submitResults(req, res) {
     await client.query('COMMIT')
 
     await logAudit(userId, 'Submit Test Results', `Submitted ${results.length} test results for appointment ${appointmentId} and completed tests`)
+
+    // Send SMS notification if patient has SMS enabled (non-blocking on failure)
+    try {
+      const patientRes = await pool.query(
+        `
+          SELECT u.name AS user_name,
+                 COALESCE(p.phone, up.phone) AS phone,
+                 COALESCE(p.sms_enabled, TRUE) AS sms_enabled,
+                 COALESCE(p.notification_preference, 'BOTH') AS notification_preference,
+                 s.barcode
+          FROM appointments a
+          JOIN users u ON a.patient_id = u.id
+          LEFT JOIN patients p ON p.user_id = u.id
+          LEFT JOIN user_profiles up ON up.user_id = u.id
+          LEFT JOIN samples s ON s.appointment_id = a.id
+          WHERE a.id = $1
+          LIMIT 1
+        `,
+        [appointmentId]
+      )
+
+      if (patientRes.rows.length > 0) {
+        const { user_name, phone, sms_enabled, notification_preference, barcode } = patientRes.rows[0]
+        const wantsSms = sms_enabled && ['SMS', 'BOTH'].includes(notification_preference)
+
+        if (!phone) {
+          console.warn(`[SMS Skipped] No phone number found for patient "${user_name}" (appointment ${appointmentId}).`)
+        } else if (!wantsSms) {
+          console.log(`[SMS Skipped] SMS notifications disabled for patient "${user_name}" (appointment ${appointmentId}).`)
+        } else {
+          const referenceCode = barcode || appointmentId.slice(0, 8).toUpperCase()
+          const smsOutcome = await sendResultReadySms({
+            phone,
+            patientName: user_name,
+            referenceCode,
+          })
+
+          if (smsOutcome.sent) {
+            await pool.query(
+              `UPDATE reports SET sent_via_sms = TRUE, updated_at = NOW() WHERE appointment_id = $1`,
+              [appointmentId]
+            )
+            await logAudit(userId, 'Send Result Ready SMS', `Sent result-ready SMS to ${smsOutcome.recipient} for appointment ${appointmentId}`)
+          }
+        }
+      } else {
+        console.warn(`[SMS Skipped] Appointment ${appointmentId} not found when looking up patient phone.`)
+      }
+    } catch (smsErr) {
+      console.error('Failed to send result-ready SMS:', smsErr.message)
+    }
 
     // Broadcast real-time status update to all connected clients
     try {
