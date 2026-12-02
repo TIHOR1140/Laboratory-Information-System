@@ -17,22 +17,33 @@ async function loadImage(path) {
   }
 }
 
-export async function generateLabReport(appointment, results) {
-  const [logo, signature, seal] = await Promise.all([
-    loadImage('/lab-logo.png'),
-    loadImage('/lab-signature.png'),
-    loadImage('/lab-seal.png')
-  ])
+export async function generateLabReport(
+  appointment,
+  results,
+  { showSignature = false } = {}
+) {
+  const logo = await loadImage('/lab-logo.png')
+
+  let signature = null
+  let seal = null
+
+  if (showSignature) {
+    [signature, seal] = await Promise.all([
+      loadImage('/lab-signature.png'),
+      loadImage('/lab-seal.png')
+    ])
+  }
 
   const pdf = new jsPDF('p', 'mm', 'a4')
 
- function addImage(image, x, y, width, height) {
-  if (!image) return
+  function addImage(image, x, y, width, height) {
+    if (!image) return
 
-  const scale = Math.min(
+    const scale = Math.min(
       width / image.naturalWidth,
       height / image.naturalHeight
     )
+
     pdf.addImage(
       image, 'PNG', x, y,
       image.naturalWidth * scale,
@@ -120,7 +131,9 @@ export async function generateLabReport(appointment, results) {
       [result.unit, 174, 19]
     ]
 
+    pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(9)
+
     const lines = columns.map(([value, x, width]) =>
       pdf.splitTextToSize(String(value ?? 'N/A'), width)
     )
@@ -157,11 +170,13 @@ export async function generateLabReport(appointment, results) {
     columns.forEach((column, index) => {
       pdf.setFont('helvetica', 'normal')
       pdf.setFontSize(9)
+
       pdf.setTextColor(
         index === 1 && result.is_normal === false
           ? '#DC2626'
           : navy
       )
+
       pdf.text(lines[index], column[1], y + 5)
     })
 
@@ -185,11 +200,36 @@ export async function generateLabReport(appointment, results) {
   pdf.setDrawColor(teal)
   pdf.line(14, y + 3, 196, y + 3)
 
-  addImage(signature, 16, y + 7, 80, 30)
-  addImage(seal, 40, y + 5, 35, 35)
+  if (showSignature && signature && seal) {
+    // Patient demonstration report
+    addImage(signature, 16, y + 7, 80, 30)
+    addImage(seal, 50, y + 5, 35, 35)
 
-  text('LIS Certified Medical Officer', 16, y + 43, 9)
-  text('Head of Diagnostic Pathology', 16, y + 48, 8, grey)
+    text('Medical Officer', 16, y + 43, 9)
+    text('Head of Diagnostic Pathology', 16, y + 48, 8, grey)
+  } else {
+    // Unsigned report for manual authorization
+    pdf.setDrawColor(grey)
+    pdf.setLineWidth(0.3)
+    pdf.line(16, y + 35, 86, y + 35)
+
+    text('Signature', 16, y + 40, 8, grey)
+    text('Medical Officer', 16, y + 46, 10, navy, true)
+  }
+
+   text('Barcode reference:', 112, y + 15, 8, grey, true)
+
+  pdf.setFontSize(8)
+  pdf.setFont('helvetica', 'normal')
+  pdf.setTextColor(navy)
+
+  pdf.text(
+    pdf.splitTextToSize(
+      String(appointment.barcode || 'N/A'),
+      80
+    ),
+    112, y + 21
+  )
 
   const pageCount = pdf.getNumberOfPages()
 
@@ -200,9 +240,11 @@ export async function generateLabReport(appointment, results) {
     pdf.rect(0, 279, 210, 18, 'F')
 
     text('LIFE CARE LABORATORY', 14, 285, 9, '#FFFFFF', true)
-    text('Demonstration report - Not for clinical use', 14, 291, 8, '#FFFFFF')
+   text('Sample report', 14, 291, 7, '#FFFFFF')
     text(`${page} / ${pageCount}`, 183, 290, 9, '#FFFFFF')
   }
 
-  pdf.save(`LifeCare_Report_${appointment.barcode || appointment.id}.pdf`)
+  pdf.save(
+    `LifeCare_Report_${appointment.barcode || appointment.id}.pdf`
+  )
 }

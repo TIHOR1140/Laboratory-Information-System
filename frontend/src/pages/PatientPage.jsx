@@ -191,10 +191,11 @@ export function PatientPage() {
     setDownloadingPDF(true)
 
     try {
-      await generateLabReport(
-        activeReportAppt,
-        reportResults
-      )
+     await generateLabReport(
+  activeReportAppt,
+  reportResults,
+  { showSignature: true }
+)
     } catch (err) {
       console.error('PDF generation error:', err)
       setError('Unable to generate laboratory report.')
