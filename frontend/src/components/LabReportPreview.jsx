@@ -1,5 +1,5 @@
 ﻿
-import { Fragment } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 function formatDate(value) {
   return value
@@ -26,6 +26,37 @@ export default function LabReportPreview({
   showSignature = false,
   printId = 'printable-report-content',
 }) {
+  const [signatureReady, setSignatureReady] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+
+    setSignatureReady(false)
+
+    if (showSignature) {
+      const signature = new Image()
+      const seal = new Image()
+
+      signature.src = '/lab-signature.png'
+      seal.src = '/lab-seal.png'
+
+      Promise.all([
+        signature.decode(),
+        seal.decode(),
+      ])
+        .then(() => {
+          if (!cancelled) setSignatureReady(true)
+        })
+        .catch(() => {
+          if (!cancelled) setSignatureReady(false)
+        })
+    }
+
+    return () => {
+      cancelled = true
+    }
+  }, [showSignature])
+
   if (!appointment) return null
 
   return (
@@ -219,37 +250,48 @@ export default function LabReportPreview({
 
             {/* Signature area */}
             <div>
-             <div className="relative w-full max-w-[240px] aspect-[80/37]">
-  {showSignature && (
-    <>
-      <img
-        src="/lab-signature.png"
-        alt="Medical Officer Signature"
-        className="absolute left-0 top-[5.405%] w-full h-[81.081%] object-contain object-left-top"
-      />
+              <div className="relative w-full max-w-[240px] aspect-[80/37]">
+                {showSignature && signatureReady && (
+                  <>
+                    <img
+                      src="/lab-signature.png"
+                      alt="Medical Officer Signature"
+                      className="absolute left-0 top-[5.405%] w-full h-[81.081%] object-contain object-left-top"
+                      onError={() => setSignatureReady(false)}
+                    />
 
-      <img
-        src="/lab-seal.png"
-        alt="Laboratory Seal"
-        className="absolute left-[42.5%] top-0 w-[43.75%] h-[94.595%] object-contain object-left-top"
-      />
-    </>
-  )}
-</div>
-              <div className="w-full max-w-[220px] border-t border-[#64748B]" />
+                    <img
+                      src="/lab-seal.png"
+                      alt="Laboratory Seal"
+                      className="absolute left-[42.5%] top-0 w-[43.75%] h-[94.595%] object-contain object-left-top"
+                      onError={() => setSignatureReady(false)}
+                    />
+                  </>
+                )}
+              </div>
 
-              <p className="mt-1 text-[10px] text-[#64748B]">
-                Signature
-              </p>
+              {!(showSignature && signatureReady) && (
+                <>
+                  <div className="w-full max-w-[220px] border-t border-[#64748B]" />
+
+                  <p className="mt-1 text-[10px] text-[#64748B]">
+                    Signature
+                  </p>
+                </>
+              )}
 
               <p className="mt-2 text-xs font-bold text-[#103550]">
                 Medical Officer
               </p>
 
-              <p className="mt-1 text-[10px] text-[#64748B]">
-                Head of Diagnostic Pathology
-              </p>
+              {showSignature && signatureReady && (
+                <p className="mt-1 text-[10px] text-[#64748B]">
+                  Head of Diagnostic Pathology
+                </p>
+              )}
             </div>
+
+
 
             {/* Barcode reference */}
             <div className="pt-5">

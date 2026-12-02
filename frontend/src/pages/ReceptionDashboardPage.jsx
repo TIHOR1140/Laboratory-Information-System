@@ -15,7 +15,7 @@ import {
   FileText,
   Download,
 } from 'lucide-react'
-import { generateLabReport } from '../utils/generateLabReport.js'
+import { generateLabReport, printLabReport } from '../utils/generateLabReport.js'
 import LabReportPreview from '../components/LabReportPreview.jsx'
 import { api } from '../lib/api.js'
 import { socket } from '../lib/socket.js'
@@ -261,7 +261,20 @@ export function ReceptionDashboardPage() {
       setLoadingReport(false)
     }
   }
+  const handlePrintReport = async () => {
+    if (!activeReportAppt || loadingReport || !reportResults.length) return
 
+    try {
+      await printLabReport(
+        activeReportAppt,
+        reportResults,
+        { showSignature: false }
+      )
+    } catch (err) {
+      console.error('PDF printing error:', err)
+      window.alert(err.message || 'Unable to print laboratory report.')
+    }
+  }
     const handleDownloadReportPDF = async () => {
     if (!activeReportAppt) return
 

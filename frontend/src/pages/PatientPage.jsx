@@ -15,7 +15,7 @@ import {
   FileCheck2,
   CreditCard,
 } from 'lucide-react'
-import { generateLabReport } from '../utils/generateLabReport.js'
+import { generateLabReport, printLabReport } from '../utils/generateLabReport.js'
 import LabReportPreview from '../components/LabReportPreview.jsx'
 import { api } from '../lib/api.js'
 import { socket } from '../lib/socket.js'
@@ -182,9 +182,21 @@ export function PatientPage() {
     }
   }
 
-  const handlePrint = () => {
-    window.print()
+  const handlePrint = async () => {
+    if (!activeReportAppt || loadingReport || !reportResults.length) return
+
+    try {
+      await printLabReport(
+        activeReportAppt,
+        reportResults,
+        { showSignature: true }
+      )
+    } catch (err) {
+      console.error('PDF printing error:', err)
+      window.alert(err.message || 'Unable to print laboratory report.')
+    }
   }
+
 
     const handleDownloadPDF = async () => {
     if (!activeReportAppt || !reportResults.length) return
@@ -706,6 +718,7 @@ export function PatientPage() {
             <button
               type="button"
               onClick={handlePrint}
+disabled={loadingReport || downloadingPDF || !reportResults.length}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white hover:bg-blue-700 transition"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
