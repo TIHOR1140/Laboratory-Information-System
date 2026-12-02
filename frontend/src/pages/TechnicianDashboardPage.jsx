@@ -261,33 +261,33 @@ export function TechnicianDashboardPage() {
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
 
         {/* Left Col: Worklist */}
-        <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100 shadow-sm">
+        <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col">
+          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/60 shadow-sm">
               <FlaskConical className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Specimen Processing Queue</h3>
-              <p className="text-xs text-slate-500 font-medium">List of collected blood/urine samples ready for analysis entry.</p>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Specimen Processing Queue</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">List of collected blood/urine samples ready for analysis entry.</p>
             </div>
           </div>
 
           <div className="mt-4 flex-1">
             {loading ? (
-              <div className="flex items-center justify-center gap-3 p-12 text-slate-500">
-                <LoaderCircle className="h-5 w-5 animate-spin text-blue-600" /> Fetching active worklist...
+              <div className="flex items-center justify-center gap-3 p-12 text-slate-500 dark:text-slate-400">
+                <LoaderCircle className="h-5 w-5 animate-spin text-blue-600 dark:text-blue-400" /> Fetching active worklist...
               </div>
             ) : filteredSamples.length > 0 ? (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredSamples.map((sample) => {
                   const isPending = sample.status === 'PENDING'
                   const isCollected = sample.status === 'COLLECTED'
                   const isProcessing = sample.status === 'PROCESSING'
 
                   return (
-                    <div key={sample.id} className="py-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between group hover:bg-slate-50/20 px-2 rounded-2xl transition">
+                    <div key={sample.id} className="py-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between group hover:bg-slate-50/70 dark:hover:bg-slate-800/50 px-2 rounded-2xl transition">
                       <div className="space-y-1.5 font-semibold">
-                        <p className="font-extrabold text-slate-900 text-sm">{sample.patient_name}</p>
+                        <p className="font-extrabold text-slate-900 dark:text-slate-100 text-sm">{sample.patient_name}</p>
 
                         <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                           <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
@@ -329,45 +329,45 @@ export function TechnicianDashboardPage() {
                 })}
               </div>
             ) : (
-              <div className="p-12 text-center text-slate-500">No diagnostic samples in queue. Wait for receptionist check-ins.</div>
+              <div className="p-12 text-center text-slate-500 dark:text-slate-400">No diagnostic samples in queue. Wait for receptionist check-ins.</div>
             )}
           </div>
         </section>
 
         {/* Right Col: Result Entry Form */}
-        <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col">
+        <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col">
           {activeSession ? (
             <form onSubmit={handleResultSubmit} className="space-y-4 animate-in fade-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/60">
                     <Beaker className="h-5 w-5" />
                   </span>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900">Observation Register</h3>
-                    <p className="text-xs text-slate-500 font-medium">Transcribe diagnostic values.</p>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Observation Register</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Transcribe diagnostic values.</p>
                   </div>
                 </div>
-                <button type="button" onClick={() => setActiveSession(null)} className="rounded-full p-1.5 hover:bg-slate-100 text-slate-400 transition">
+                <button type="button" onClick={() => setActiveSession(null)} className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 transition">
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Patient Details */}
               <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1 text-slate-600 dark:text-slate-300">
-                <p>Patient Name: <span className="font-bold text-slate-900">{activeSession.appointment.patient_name}</span></p>
-                <p>Sample Barcode: <span className="font-bold text-slate-900">{activeSession.sample.barcode}</span></p>
-                <p>Diagnostics Reason: <span className="font-bold text-slate-800">{activeSession.appointment.reason}</span></p>
+                <p>Patient Name: <span className="font-bold text-slate-900 dark:text-slate-100">{activeSession.appointment.patient_name}</span></p>
+                <p>Sample Barcode: <span className="font-bold text-slate-900 dark:text-slate-100">{activeSession.sample.barcode}</span></p>
+                <p>Diagnostics Reason: <span className="font-bold text-slate-800 dark:text-slate-200">{activeSession.appointment.reason}</span></p>
               </div>
 
               {/* Observation Fields */}
               <div className="space-y-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 border-b pb-1">Observation Sheets</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 pb-1">Observation Sheets</p>
 
                 {(!activeSession.appointment.tests || activeSession.appointment.tests.length === 0) ? (
-                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold text-center space-y-1">
+                  <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-semibold text-center space-y-1">
                     <p className="font-bold">No Tests Package Linked</p>
-                    <p className="text-[11px] text-amber-700 font-normal">There are no laboratory test packages assigned to this appointment.</p>
+                    <p className="text-[11px] text-amber-700 dark:text-amber-400 font-normal">There are no laboratory test packages assigned to this appointment.</p>
                   </div>
                 ) : (
                   activeSession.appointment.tests.map((t) => {
@@ -376,12 +376,12 @@ export function TechnicianDashboardPage() {
                       : [{ id: null, name: t.name, unit: t.unit, reference_range: t.reference_range }]
 
                     return (
-                      <div key={t.id} className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3 shadow-sm hover:border-slate-300 transition">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                          <span className="inline-block bg-slate-100 border text-slate-655 text-[9px] font-bold rounded px-1.5 py-0.5 uppercase">
+                      <div key={t.id} className="p-4 rounded-2xl bg-white dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                          <span className="inline-block bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[9px] font-bold rounded px-1.5 py-0.5 uppercase">
                             {t.code}
                           </span>
-                          <p className="text-sm font-bold text-slate-800">{t.name}</p>
+                          <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{t.name}</p>
                         </div>
 
                         <div className="space-y-3">
@@ -401,16 +401,16 @@ export function TechnicianDashboardPage() {
                                 }`}
                               >
                                 <div className="flex justify-between items-center text-xs font-semibold">
-                                  <span className="font-extrabold text-slate-800 flex items-center gap-1.5">
+                                  <span className="font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                                     {p.name}
                                     {isAbnormal && hasValue && (
-                                      <span className="text-[9px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-md border border-rose-200">
+                                      <span className="text-[9px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 rounded-md border border-rose-200 dark:border-rose-800">
                                         Auto-flagged
                                       </span>
                                     )}
                                   </span>
-                                  <span className="text-[10px] text-slate-500 font-medium">
-                                    Ref: <strong className="text-slate-700">{p.reference_range}</strong> {p.unit}
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                                    Ref: <strong className="text-slate-700 dark:text-slate-200">{p.reference_range}</strong> {p.unit}
                                   </span>
                                 </div>
 
@@ -424,8 +424,8 @@ export function TechnicianDashboardPage() {
                                       placeholder={`Enter value (${p.unit})`}
                                       className={`w-full rounded-xl border px-3 py-2 text-xs outline-none transition font-medium ${
                                         isAbnormal
-                                          ? 'border-rose-300 bg-white text-rose-900 font-bold focus:border-rose-500 focus:ring-1 focus:ring-rose-400'
-                                          : 'border-slate-200 bg-white text-slate-900 focus:border-blue-500'
+                                          ? 'border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-900 text-rose-900 dark:text-rose-200 placeholder:text-slate-400 font-bold focus:border-rose-500 focus:ring-1 focus:ring-rose-400'
+                                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-500'
                                       }`}
                                     />
                                   </div>
@@ -436,7 +436,7 @@ export function TechnicianDashboardPage() {
                                       onChange={(e) => handleFormNormalChange(formKey, !e.target.checked)}
                                       className="rounded text-rose-600 focus:ring-rose-500 h-4 w-4 cursor-pointer accent-rose-600"
                                     />
-                                    <span className={`text-[10px] font-extrabold uppercase tracking-wider ${isAbnormal ? 'text-rose-600' : 'text-slate-500'}`}>
+                                    <span className={`text-[10px] font-extrabold uppercase tracking-wider ${isAbnormal ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}>
                                       Abnormal
                                     </span>
                                   </label>

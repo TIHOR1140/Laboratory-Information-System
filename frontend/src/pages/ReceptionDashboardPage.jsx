@@ -311,31 +311,31 @@ export function ReceptionDashboardPage() {
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
 
         {/* Left Grid: Worklist Tracker */}
-        <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
             <div className="flex items-center gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/60">
                 <Calendar className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="text-lg font-bold text-slate-900">Patient Worklist & Queue</h3>
-                <p className="text-xs text-slate-500 font-medium">Monitor schedule queues, collect samples, and trigger check-ins.</p>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Patient Worklist & Queue</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Monitor schedule queues, collect samples, and trigger check-ins.</p>
               </div>
             </div>
 
-            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm focus-within:border-blue-500 transition">
+            <label className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 shadow-sm focus-within:border-blue-500 transition">
               <Search className="h-3.5 w-3.5 text-slate-400" />
-              <input value={apptSearch} onChange={(e) => setApptSearch(e.target.value)} placeholder="Filter by patient name..." className="border-0 bg-transparent text-xs outline-none" />
+              <input value={apptSearch} onChange={(e) => setApptSearch(e.target.value)} placeholder="Filter by patient name..." className="border-0 bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none" />
             </label>
           </div>
 
           <div className="mt-4 flex-1">
             {loading ? (
-              <div className="flex items-center justify-center gap-3 p-12 text-slate-500">
-                <LoaderCircle className="h-5 w-5 animate-spin text-blue-600" /> Loading patient queue...
+              <div className="flex items-center justify-center gap-3 p-12 text-slate-500 dark:text-slate-400">
+                <LoaderCircle className="h-5 w-5 animate-spin text-blue-600 dark:text-blue-400" /> Loading patient queue...
               </div>
             ) : filteredAppointments.length > 0 ? (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredAppointments.map((appt) => {
                   const isScheduled = appt.status === 'SCHEDULED'
                   const isCompleted = appt.status === 'COMPLETED'
@@ -344,9 +344,9 @@ export function ReceptionDashboardPage() {
                   const hasSample = appt.sample_status && appt.sample_status !== 'PENDING'
 
                   return (
-                    <div key={appt.id} className="py-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between group hover:bg-slate-50/20 px-2 rounded-2xl transition">
+                    <div key={appt.id} className="py-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between group hover:bg-slate-50/70 dark:hover:bg-slate-800/50 px-2 rounded-2xl transition">
                       <div className="space-y-1.5 font-semibold">
-                        <p className="font-extrabold text-slate-900 text-sm">{appt.patient_name}</p>
+                        <p className="font-extrabold text-slate-900 dark:text-slate-100 text-sm">{appt.patient_name}</p>
 
                         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                           <Clock className="h-3.5 w-3.5 text-slate-400" />
@@ -355,7 +355,7 @@ export function ReceptionDashboardPage() {
 
                         <div className="flex flex-wrap gap-1 mt-1">
                           {appt.tests?.map((t) => (
-                            <span key={t.id} className="text-[9px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/50">
+                            <span key={t.id} className="text-[9px] font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-200/50 dark:border-slate-700">
                               {t.code}
                             </span>
                           ))}
@@ -363,10 +363,10 @@ export function ReceptionDashboardPage() {
 
                         {/* Barcode & Sample Badge */}
                         {appt.barcode && (
-                          <div className="flex items-center gap-1.5 text-[10px] text-slate-600 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-xl w-max">
-                            <Barcode className="h-3.5 w-3.5 text-blue-600" />
+                          <div className="flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 px-2.5 py-1 rounded-xl w-max">
+                            <Barcode className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                             <span>{appt.barcode}</span>
-                            <span className="text-[9px] font-extrabold text-blue-800 uppercase">({appt.sample_status})</span>
+                            <span className="text-[9px] font-extrabold text-blue-800 dark:text-blue-300 uppercase">({appt.sample_status})</span>
                           </div>
                         )}
                       </div>
@@ -374,18 +374,18 @@ export function ReceptionDashboardPage() {
                       <div className="flex flex-col items-end gap-2.5 shrink-0 justify-center">
                         <div className="flex items-center gap-2">
                           {/* Payment status badge */}
-                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-lg border ${isPaid ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-amber-50 text-amber-600 border-amber-100'
+                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-lg border ${isPaid ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/60' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-800/60'
                             }`}>
                             {appt.payment_status || 'UNBILLED'}
                           </span>
 
-                          <span className={`text-[9px] font-bold px-2.5 py-0.5 rounded-lg border ${isScheduled ? 'bg-blue-50 text-blue-600 border-blue-100' : isCompleted ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-rose-50 text-rose-600 border-rose-100'
+                          <span className={`text-[9px] font-bold px-2.5 py-0.5 rounded-lg border ${isScheduled ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 border-blue-100 dark:border-blue-800/60' : isCompleted ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/60' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-800/60'
                             }`}>
                             {appt.status}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 pt-1">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
                           {isScheduled && !hasSample && (
                             <button
                               onClick={() => handleCheckIn(appt.id)}
@@ -399,9 +399,9 @@ export function ReceptionDashboardPage() {
                           {appt.barcode && (
                             <button
                               onClick={() => setActiveLabelAppt(appt)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold px-3 py-2 transition shadow-sm"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold px-3 py-2 transition shadow-sm"
                             >
-                              <Printer className="h-3.5 w-3.5 text-blue-600" />
+                              <Printer className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                               Print Label
                             </button>
                           )}
@@ -409,7 +409,7 @@ export function ReceptionDashboardPage() {
                           {appt.invoice_id && (
                             <button
                               onClick={() => fetchInvoiceDetails(appt)}
-                              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold px-3 py-2 transition shadow-sm"
+                              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold px-3 py-2 transition shadow-sm"
                             >
                               <Receipt className="h-3.5 w-3.5 text-slate-400" />
                               Checkout Bill
@@ -419,10 +419,10 @@ export function ReceptionDashboardPage() {
                           {isCompleted && (
                             <button
                               onClick={() => fetchReportResults(appt)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-2 transition shadow-sm"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold px-3 py-2 transition shadow-sm"
                               title="View & Print Diagnostic Report for Patient"
                             >
-                              <FileText className="h-3.5 w-3.5 text-emerald-600" />
+                              <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                               View Report
                             </button>
                           )}
@@ -433,26 +433,26 @@ export function ReceptionDashboardPage() {
                 })}
               </div>
             ) : (
-              <div className="p-12 text-center text-slate-500">No scheduled patient queues on this workstation.</div>
+              <div className="p-12 text-center text-slate-500 dark:text-slate-400">No scheduled patient queues on this workstation.</div>
             )}
           </div>
         </section>
 
         {/* Right Grid: Checkout Bill Form */}
-        <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col">
+        <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm flex flex-col">
           {activeInvoice ? (
             <form onSubmit={handlePaymentCheckout} className="space-y-4 animate-in fade-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/60">
                     <Receipt className="h-5 w-5" />
                   </span>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900">Payment Collection</h3>
-                    <p className="text-xs text-slate-500 font-medium">Log client payments and issue receipts.</p>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Payment Collection</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Log client payments and issue receipts.</p>
                   </div>
                 </div>
-                <button type="button" onClick={() => setActiveInvoice(null)} className="rounded-full p-1.5 hover:bg-slate-100 text-slate-400 transition">
+                <button type="button" onClick={() => setActiveInvoice(null)} className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 transition">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -479,7 +479,7 @@ export function ReceptionDashboardPage() {
                   </ul>
                 </div>
 
-                <div className="border-t border-slate-200 pt-2.5 flex justify-between text-sm font-extrabold text-slate-900">
+                <div className="border-t border-slate-200 dark:border-slate-700 pt-2.5 flex justify-between text-sm font-extrabold text-slate-900 dark:text-slate-100">
                   <span>Net Amount due:</span>
                   <span>LKR {parseFloat(activeInvoice.net_amount).toFixed(2)}</span>
                 </div>
@@ -488,19 +488,19 @@ export function ReceptionDashboardPage() {
               {activeInvoice.payment_status !== 'PAID' ? (
                 <div className="space-y-4">
                   <label className="block space-y-1.5 font-semibold">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Collect Amount (LKR)</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Collect Amount (LKR)</span>
                     <input
                       type="number"
                       step="0.01"
                       value={amountPaid}
                       onChange={(e) => setAmountPaid(e.target.value)}
                       required
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-slate-950 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
+                      className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-3.5 text-slate-950 dark:text-slate-100 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-500/20 transition"
                     />
                   </label>
 
                   <label className="block space-y-1.5 font-semibold">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Payment Channel</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Payment Channel</span>
                     <select
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value)}
@@ -521,17 +521,17 @@ export function ReceptionDashboardPage() {
                   </button>
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center flex items-center justify-center gap-2">
+                <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold text-center flex items-center justify-center gap-2">
                   <CheckCircle2 className="h-4 w-4" />
                   Bill fully settled. No actions required.
                 </div>
               )}
             </form>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-200 rounded-2xl min-h-[300px]">
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl min-h-[300px]">
               <Receipt className="h-10 w-10 text-slate-400" aria-hidden="true" />
-              <h4 className="font-bold text-slate-800 mt-3">No Invoice Active</h4>
-              <p className="text-xs text-slate-500 font-medium mt-1 max-w-xs">Select "Checkout Bill" next to any patient queue item to review invoice breakdown and log payments.</p>
+              <h4 className="font-bold text-slate-800 dark:text-slate-100 mt-3">No Invoice Active</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 max-w-xs">Select "Checkout Bill" next to any patient queue item to review invoice breakdown and log payments.</p>
             </div>
           )}
         </section>
@@ -541,12 +541,12 @@ export function ReceptionDashboardPage() {
       {showRegForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
           <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <UserPlus className="h-5 w-5 text-blue-600" />
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <UserPlus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                 Register New Patient
               </h3>
-              <button onClick={() => setShowRegForm(false)} className="rounded-full p-1.5 hover:bg-slate-100 text-slate-400 transition">
+              <button onClick={() => setShowRegForm(false)} className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -577,19 +577,19 @@ export function ReceptionDashboardPage() {
       {showBookForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl flex flex-col max-h-[90vh]">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <PlusCircle className="h-5 w-5 text-blue-600" />
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <PlusCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                 Schedule Walk-In Appointment
               </h3>
-              <button onClick={() => setShowBookForm(false)} className="rounded-full p-1.5 hover:bg-slate-100 text-slate-400 transition">
+              <button onClick={() => setShowBookForm(false)} className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={handleBookWalkIn} className="mt-4 space-y-4 overflow-y-auto flex-1 pr-1">
               <label className="block space-y-1.5 font-semibold">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Select Patient Profile</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Select Patient Profile</span>
                 <select
                   value={bookForm.patientId}
                   onChange={(e) => setBookForm(c => ({ ...c, patientId: e.target.value }))}
@@ -629,10 +629,10 @@ export function ReceptionDashboardPage() {
 
               {/* Select tests */}
               <div className="space-y-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Select Laboratory Test Directory</span>
-                <div className="border border-slate-200 rounded-2xl p-3 bg-white space-y-2 max-h-[160px] overflow-y-auto">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Select Laboratory Test Directory</span>
+                <div className="border border-slate-200 dark:border-slate-700 rounded-2xl p-3 bg-white dark:bg-slate-950 space-y-2 max-h-[160px] overflow-y-auto">
                   {tests.map(test => (
-                    <label key={test.id} className="flex items-center justify-between p-1.5 hover:bg-slate-50 rounded-xl cursor-pointer text-xs">
+                    <label key={test.id} className="flex items-center justify-between p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl cursor-pointer text-xs">
                       <div className="flex items-center gap-2">
                         <input
                           type="checkbox"
@@ -640,9 +640,9 @@ export function ReceptionDashboardPage() {
                           onChange={() => toggleTestInBooking(test.id)}
                           className="rounded text-blue-600 h-4 w-4 cursor-pointer"
                         />
-                        <span className="font-semibold text-slate-800">{test.name} ({test.code})</span>
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">{test.name} ({test.code})</span>
                       </div>
-                      <span className="font-bold text-slate-900">LKR {parseFloat(test.price).toFixed(2)}</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100">LKR {parseFloat(test.price).toFixed(2)}</span>
                     </label>
                   ))}
                 </div>
@@ -651,8 +651,8 @@ export function ReceptionDashboardPage() {
               {bookForm.testIds.length > 0 && (
                 <>
                   {tests.some(t => bookForm.testIds.includes(t.id) && t.prerequisites?.trim()) && (
-                    <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1.5 text-xs text-amber-900">
-                      <p className="font-bold uppercase tracking-wider text-[11px] text-amber-800">
+                    <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-3.5 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
+                      <p className="font-bold uppercase tracking-wider text-[11px] text-amber-800 dark:text-amber-300">
                         Patient Prerequisites (Inform Patient)
                       </p>
                       <ul className="space-y-1">
@@ -660,7 +660,7 @@ export function ReceptionDashboardPage() {
                           .filter(t => bookForm.testIds.includes(t.id) && t.prerequisites?.trim())
                           .map(t => (
                             <li key={t.id} className="leading-relaxed">
-                              <span className="font-bold text-amber-950">{t.name}:</span>{' '}
+                              <span className="font-bold text-amber-950 dark:text-amber-100">{t.name}:</span>{' '}
                               <span>{t.prerequisites}</span>
                             </li>
                           ))}
@@ -668,7 +668,7 @@ export function ReceptionDashboardPage() {
                     </div>
                   )}
 
-                  <div className="p-3 bg-blue-50 text-blue-800 font-bold border border-blue-100 rounded-2xl flex justify-between text-sm">
+                  <div className="p-3 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 font-bold border border-blue-100 dark:border-blue-800/60 rounded-2xl flex justify-between text-sm">
                     <span>Gross Cost total:</span>
                     <span>
                       LKR {parseFloat(tests.filter(t => bookForm.testIds.includes(t.id)).reduce((acc, t) => acc + parseFloat(t.price), 0)).toFixed(2)}
@@ -733,11 +733,11 @@ export function ReceptionDashboardPage() {
             }
           `}} />
 
-          <div className="w-full max-w-sm rounded-[24px] border border-slate-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 print:border-0 print:shadow-none print:p-0 print:w-auto">
+          <div className="w-full max-w-sm rounded-[24px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl animate-in zoom-in-95 duration-150 print:border-0 print:shadow-none print:p-0 print:w-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 print:hidden">
-              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <Printer className="h-4 w-4 text-blue-600" />
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 print:hidden">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                <Printer className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 Specimen Label Preview
               </h3>
               <button type="button" onClick={() => setActiveLabelAppt(null)} aria-label="Close label preview" className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition">
@@ -746,7 +746,7 @@ export function ReceptionDashboardPage() {
             </div>
 
             {/* Label Body Container */}
-            <div className="mt-4 flex flex-col items-center justify-center border border-slate-200 rounded-2xl bg-slate-50/50 p-4 print:p-0 print:border-0 print:bg-transparent">
+            <div className="mt-4 flex flex-col items-center justify-center border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-slate-950/60 p-4 print:p-0 print:border-0 print:bg-transparent">
               <div
                 id="printable-specimen-label"
                 className="flex items-start justify-between font-mono text-[9px] text-slate-900 border border-slate-300 p-3 rounded-lg bg-white w-[75mm] h-[40mm] select-none box-border"
@@ -788,7 +788,7 @@ export function ReceptionDashboardPage() {
             <div className="mt-5 flex gap-2 justify-end print:hidden">
               <button
                 onClick={() => setActiveLabelAppt(null)}
-                className="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold px-4 py-2 transition"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold px-4 py-2 transition"
               >
                 Close Preview
               </button>
@@ -1087,7 +1087,7 @@ function BarcodeSVG({ value }) {
 function TextField({ label, value, onChange, placeholder, type = 'text' }) {
   return (
     <label className="block space-y-1 w-full font-semibold">
-      <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
       <input
         type={type}
         value={value}
