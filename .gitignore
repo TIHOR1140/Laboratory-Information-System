@@ -20,3 +20,4 @@ backend/tmp/sent_emails.log
 .DS_Store
 Thumbs.db
 .agents/
+lis_backup.sql
