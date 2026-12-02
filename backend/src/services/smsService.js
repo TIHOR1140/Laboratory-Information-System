@@ -35,6 +35,7 @@ async function sendSms(toPhone, message) {
 
   const response = await fetch(TEXTLK_API_URL, {
     method: 'POST',
+    signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: `Bearer ${apiToken}`,
       'Content-Type': 'application/json',

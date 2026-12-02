@@ -26,6 +26,7 @@ export function TechnicianDashboardPage() {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [notificationStatus, setNotificationStatus] = useState(null)
 
   // Search & Filter State
   const [search, setSearch] = useState('')
@@ -95,6 +96,7 @@ export function TechnicianDashboardPage() {
     setSaving(true)
     setError('')
     setMessage('')
+    setNotificationStatus(null)
     try {
       await api.patch(`/samples/${sampleId}`, { status: newStatus })
       setMessage(`Sample marked as ${newStatus.toLowerCase()} successfully!`)
@@ -156,6 +158,7 @@ export function TechnicianDashboardPage() {
     setSaving(true)
     setError('')
     setMessage('')
+    setNotificationStatus(null)
 
     const submissionResults = Object.values(resultsForm).map(r => ({
       testId: r.testId,
@@ -179,11 +182,12 @@ export function TechnicianDashboardPage() {
     }
 
     try {
-      await api.post('/results', {
+      const response = await api.post('/results', {
         appointmentId: activeSession.appointment.id,
         results: submissionResults
       })
-      setMessage('Test results verified and signed off successfully! Patient notified.')
+      setMessage('Test results saved and signed off successfully.')
+      setNotificationStatus(response.data.notifications || { email: { status: 'unknown' }, sms: { status: 'unknown' } })
       setActiveSession(null)
       await loadData()
     } catch (err) {
@@ -255,6 +259,20 @@ export function TechnicianDashboardPage() {
       />
 
       {message && <AlertBanner tone="success">{message}</AlertBanner>}
+      {notificationStatus && <AlertBanner tone={Object.values(notificationStatus).some((item) => item.status !== 'accepted') ? 'warning' : 'info'}>
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-semibold">Notification status</p>
+          <button type="button" onClick={() => { setNotificationStatus(null); setMessage('') }} aria-label="Close notification status" className="rounded p-1 -mt-1 -mr-1 hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        {['email', 'sms'].map((channel) => {
+          const item = notificationStatus[channel] || { status: 'unknown' }
+          const label = item.status === 'accepted' ? 'Accepted by provider (delivery not confirmed).' : item.reason || 'Status unavailable; check server logs.'
+          return <p key={channel}>{channel === 'email' ? 'Email' : 'SMS'}: {label}</p>
+        })}
+        <p className="mt-1">Results are saved. Contact the patient if a notification could not be sent.</p>
+      </AlertBanner>}
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       {/* Main Grids */}

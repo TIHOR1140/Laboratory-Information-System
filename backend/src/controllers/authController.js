@@ -11,6 +11,15 @@ const { sendOTPEmail, sendPasswordResetEmail } = require('../services/emailServi
 
 const crypto = require('crypto')
 
+async function sendVerificationCode(user, code) {
+  try {
+    await sendOTPEmail(user.email, code, user.name)
+  } catch (error) {
+    console.error('Verification email delivery failed:', error.message)
+    throw new HttpError(503, 'We could not send the verification email. Please try again later or contact the laboratory.')
+  }
+}
+
 async function createUserSession(userId, req) {
   const jti = crypto.randomUUID()
   const userAgent = req.headers['user-agent'] || 'Unknown'
@@ -254,10 +263,7 @@ async function login(req, res) {
         [otpCode, user.id]
       )
       
-      // Send email asynchronously so user doesn't wait
-      sendOTPEmail(user.email, otpCode, user.name).catch((err) => {
-        console.error('Failed to send login 2FA OTP email:', err.message)
-      })
+      await sendVerificationCode(user, otpCode)
     }
 
     await pool.query('UPDATE users SET last_login = NOW(), updated_at = NOW() WHERE id = $1', [user.id])
@@ -308,10 +314,7 @@ async function setupTwoFactor(req, res) {
       [secret.base32, otpCode, userId]
     )
 
-    // Send verification email asynchronously so user doesn't wait
-    sendOTPEmail(user.email, otpCode, user.name).catch((err) => {
-      console.error('Failed to send setup 2FA OTP email:', err.message)
-    })
+    await sendVerificationCode(user, otpCode)
   }
 
   return res.status(200).json({
@@ -393,10 +396,7 @@ async function requestDisableTwoFactor(req, res) {
     [otpCode, userId]
   )
 
-  // Send verification email asynchronously so user doesn't wait
-  sendOTPEmail(user.email, otpCode, user.name).catch((err) => {
-    console.error('Failed to send disable 2FA OTP email:', err.message)
-  })
+  await sendVerificationCode(user, otpCode)
 
   return res.status(200).json({ message: 'A verification code has been sent to your email.' })
 }
@@ -509,10 +509,7 @@ async function resendTwoFactor(req, res) {
     [otpCode, user.id]
   )
 
-  // Send verification email asynchronously so user doesn't wait
-  sendOTPEmail(user.email, otpCode, user.name).catch((err) => {
-    console.error('Failed to resend 2FA OTP email:', err.message)
-  })
+  await sendVerificationCode(user, otpCode)
   await logAudit(user.id, '2FA Code Resent', 'Verification code resent via email.')
 
   return res.status(200).json({ message: 'Verification code resent successfully.' })
@@ -538,11 +535,12 @@ async function logout(req, res) {
 async function forgotPassword(req, res) {
   const { email } = req.body
   const normalizedEmail = normalizeEmail(email)
+  const genericMessage = 'If an active account exists, we will attempt to send a reset link. If it does not arrive, check your spam folder or contact the laboratory.'
 
   const result = await pool.query('SELECT id, name FROM users WHERE email = $1 AND is_active = TRUE', [normalizedEmail])
   if (result.rowCount === 0) {
     // Return 200 to prevent email enumeration attacks
-    return res.status(200).json({ message: 'If an account with that email exists, a reset link has been sent.' })
+    return res.status(200).json({ message: genericMessage })
   }
 
   const user = result.rows[0]
@@ -558,12 +556,18 @@ async function forgotPassword(req, res) {
     [hashedToken, expiresAt, user.id]
   )
 
-  const resetLink = `http://localhost:5173/reset-password?token=${resetToken}`
-  await sendPasswordResetEmail(normalizedEmail, resetLink, user.name)
+  const resetLink = `${(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '')}/reset-password?token=${resetToken}`
+  try {
+    await sendPasswordResetEmail(normalizedEmail, resetLink, user.name)
+  } catch (error) {
+    console.error('Password reset email delivery failed:', error.message)
+    // Keep the public response identical for existing and nonexistent accounts.
+    return res.status(200).json({ message: genericMessage })
+  }
   await logAudit(user.id, 'Password Reset Requested', 'User requested a password reset link.')
 
   return res.status(200).json({
-    message: 'If an account with that email exists, a reset link has been sent.',
+    message: genericMessage,
   })
 }
 
