@@ -15,7 +15,8 @@ import {
   FileText,
   Download,
 } from 'lucide-react'
-import { generateLabReport } from '../utils/generateLabReport.js'
+import { generateLabReport, printLabReport } from '../utils/generateLabReport.js'
+import LabReportPreview from '../components/LabReportPreview.jsx'
 import { api } from '../lib/api.js'
 import { socket } from '../lib/socket.js'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
@@ -260,7 +261,20 @@ export function ReceptionDashboardPage() {
       setLoadingReport(false)
     }
   }
+  const handlePrintReport = async () => {
+    if (!activeReportAppt || loadingReport || !reportResults.length) return
 
+    try {
+      await printLabReport(
+        activeReportAppt,
+        reportResults,
+        { showSignature: false }
+      )
+    } catch (err) {
+      console.error('PDF printing error:', err)
+      window.alert(err.message || 'Unable to print laboratory report.')
+    }
+  }
     const handleDownloadReportPDF = async () => {
     if (!activeReportAppt) return
 
@@ -920,7 +934,8 @@ export function ReceptionDashboardPage() {
                   {downloadingPDF ? 'Downloading...' : 'Download PDF'}
                 </button>
                 <button
-                  onClick={() => window.print()}
+                  onClick={handlePrintReport}
+disabled={loadingReport || downloadingPDF || !reportResults.length}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition"
                 >
                   <Printer className="h-3.5 w-3.5" />
@@ -945,117 +960,12 @@ export function ReceptionDashboardPage() {
                   <LoaderCircle className="h-6 w-6 animate-spin text-blue-600" /> Retrieving patient diagnostic results...
                 </div>
               ) : (
-                <div id="reception-printable-report" className="space-y-6 print:space-y-8 font-sans p-4">
-                  {/* Clinic Logo/Branding Header */}
-                  <div className="text-center pb-4 border-b-2 border-slate-900">
-                    <h2 className="text-2xl font-extrabold uppercase tracking-widest text-slate-900">Laboratory Information System (LIS)</h2>
-                    <p className="text-xs font-bold text-blue-600 uppercase tracking-widest mt-1">Medical Diagnostics Clinic &amp; Laboratory Services</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Colombo, Sri Lanka • Tel: +94 11 234 5678</p>
-                  </div>
-
-                  {/* Patient/Metadata Panel */}
-                  <div className="grid grid-cols-2 gap-4 border border-slate-200 rounded-2xl p-4 bg-slate-50/50 print:border-slate-300 print:bg-transparent">
-                    <div className="space-y-1 text-xs text-slate-600 font-semibold">
-                      <p>Patient Name: <span className="font-extrabold text-slate-900">{activeReportAppt.patient_name || 'Patient'}</span></p>
-                      <p>Appointment: <span className="font-bold text-slate-800">{formatDateTime(activeReportAppt.appointment_date)}</span></p>
-                      <p>Barcode Sample: <span className="font-bold text-slate-800 font-mono">{activeReportAppt.barcode || 'N/A'}</span></p>
-                    </div>
-                    <div className="space-y-1 text-xs text-slate-600 text-right font-semibold">
-                      <p>Report Code: <span className="font-bold text-slate-800 uppercase">{activeReportAppt.id.slice(0, 8)}</span></p>
-                      <p>Status: <span className="font-extrabold text-emerald-600 uppercase">Certified</span></p>
-                      <div className="leading-tight">
-                        <span className="text-slate-500 font-semibold">Completed: </span>
-                        <span className="font-bold text-slate-800 whitespace-nowrap">
-                          {activeReportAppt.updated_at ? new Date(activeReportAppt.updated_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }) : 'N/A'}
-                        </span>
-                        <br />
-                        <span className="text-[11px] font-semibold text-slate-600 whitespace-nowrap">
-                          {activeReportAppt.updated_at ? new Date(activeReportAppt.updated_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Results Table */}
-                  <div>
-                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-2 mb-3">Diagnostic Panels</h4>
-                    <table className="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="border-b border-slate-300 text-slate-400 uppercase tracking-wider text-[10px] font-bold">
-                          <th className="py-2.5">Test Parameter</th>
-                          <th className="py-2.5">Observed Value</th>
-                          <th className="py-2.5">Reference Range</th>
-                          <th className="py-2.5 text-right">Measurement Unit</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {reportResults.map((res) => (
-                          <tr key={res.id} className="text-slate-700">
-                            <td className="py-3">
-                              <p className="font-bold text-slate-800">{res.parameter_name || res.test_name}</p>
-                              <p className="text-[9px] font-bold text-slate-400 uppercase">
-                                {res.test_code} {res.parameter_name && res.parameter_name !== res.test_name ? `• ${res.test_name}` : ''}
-                              </p>
-                            </td>
-                            <td className="py-3 font-bold">
-                              <span className={res.is_normal ? 'text-slate-900' : 'text-rose-600 font-extrabold bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-lg'}>
-                                {res.result_value}
-                              </span>
-                              {!res.is_normal && (
-                                <span className="ml-1 text-[9px] font-bold uppercase tracking-widest text-rose-500 select-none">Abnormal</span>
-                              )}
-                            </td>
-                            <td className="py-3 text-slate-500 font-semibold">{res.reference_range}</td>
-                            <td className="py-3 text-slate-500 font-semibold text-right">{res.unit}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Physical Sign-off & Physical Seal Area (Seal intentionally omitted for physical stamping) */}
-                  <div className="pt-8 mt-10 border-t border-slate-200/80 grid grid-cols-2 gap-6 text-xs text-slate-500 print:pt-10 print:mt-8">
-                    {/* Left: Physical Signature & Physical Stamp Space */}
-                    <div className="text-left font-semibold">
-                      {/* Blank clearance space reserved for physical pen signature and manual rubber stamp */}
-                      <div className="h-16 flex items-center">
-                        <div className="border border-dashed border-slate-300 rounded-xl px-3 py-2 text-[9px] text-slate-400 font-medium italic">
-                          [ Place Physical Official Stamp &amp; Signature Here ]
-                        </div>
-                      </div>
-                      
-                      <div className="h-[1.5px] w-56 bg-slate-300 mt-1 mb-1.5" />
-                      <p className="font-bold text-slate-800 text-[11px]">LIS Certified Medical Officer</p>
-                      <p className="text-[10px] text-slate-400 font-medium leading-tight">Head of Diagnostic Pathology &amp; Clinical Services</p>
-                    </div>
-
-                    {/* Right: Electronic Verification & QR Code */}
-                    <div className="text-right flex flex-row items-center justify-end gap-4 font-semibold">
-                      <div className="space-y-1">
-                        <div className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md uppercase tracking-wider">
-                          Verified &amp; Certified
-                        </div>
-                        <p className="text-[11px] font-bold text-slate-700 italic">Official Physical Print Copy</p>
-                        <p className="text-[9px] font-medium text-slate-400 max-w-[210px] leading-tight">
-                          Issued by laboratory reception for physical patient presentation. Scan QR code to verify authenticity.
-                        </p>
-                      </div>
-                      {activeReportAppt.barcode && (
-                        <div className="bg-white p-1.5 border border-slate-200 rounded-xl flex flex-col items-center shadow-xs shrink-0">
-                          <img
-                            alt="Verification QR"
-                            crossOrigin="anonymous"
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(`http://localhost:5173/verify/${activeReportAppt.barcode}`)}`}
-                            className="w-14 h-14 object-contain"
-                          />
-                          <span className="text-[8px] font-extrabold text-blue-600 uppercase tracking-widest mt-1 block leading-none font-mono">
-                            {activeReportAppt.barcode}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                                <LabReportPreview
+                  appointment={activeReportAppt}
+                  results={reportResults}
+                  showSignature={false}
+                  printId="reception-printable-report"
+                />
               )}
             </div>
           </div>

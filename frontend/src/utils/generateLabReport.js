@@ -11,16 +11,16 @@ async function loadImage(path) {
     image.src = path
     await image.decode()
     return image
-  } catch (error) {
-    console.warn('Image unavailable:', path)
-    return null
-  }
+  } catch {
+  console.warn('Image unavailable:', path)
+  return null
+}
 }
 
 export async function generateLabReport(
   appointment,
   results,
-  { showSignature = false } = {}
+  { showSignature = false, output = 'download' } = {}
 ) {
   const logo = await loadImage('/lab-logo.png')
 
@@ -134,9 +134,9 @@ export async function generateLabReport(
     pdf.setFont('helvetica', 'normal')
     pdf.setFontSize(9)
 
-    const lines = columns.map(([value, x, width]) =>
-      pdf.splitTextToSize(String(value ?? 'N/A'), width)
-    )
+    const lines = columns.map(([value, , width]) =>
+  pdf.splitTextToSize(String(value ?? 'N/A'), width)
+)
 
     const rowHeight = Math.max(
       12,
@@ -244,7 +244,56 @@ export async function generateLabReport(
     text(`${page} / ${pageCount}`, 183, 290, 9, '#FFFFFF')
   }
 
+    if (output === 'blob') {
+    return pdf.output('blob')
+  }
+
   pdf.save(
     `LifeCare_Report_${appointment.barcode || appointment.id}.pdf`
   )
+}
+
+export async function printLabReport(
+  appointment,
+  results,
+  { showSignature = false } = {}
+) {
+  const printWindow = window.open('', '_blank')
+
+  if (!printWindow) {
+    throw new Error('Please allow pop-ups to print the report.')
+  }
+
+  let pdfUrl = null
+
+  try {
+    printWindow.opener = null
+    printWindow.document.title = 'Laboratory Report'
+    printWindow.document.body.textContent = 'Preparing report...'
+
+    const blob = await generateLabReport(
+      appointment,
+      results,
+      {
+        showSignature,
+        output: 'blob'
+      }
+    )
+
+    if (printWindow.closed) return
+
+    pdfUrl = URL.createObjectURL(blob)
+    printWindow.location.replace(pdfUrl)
+
+    const cleanup = window.setInterval(() => {
+      if (printWindow.closed) {
+        URL.revokeObjectURL(pdfUrl)
+        window.clearInterval(cleanup)
+      }
+    }, 1000)
+  } catch (error) {
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+    printWindow.close()
+    throw error
+  }
 }
