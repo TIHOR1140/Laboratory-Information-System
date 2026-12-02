@@ -1,6 +1,7 @@
 const pool = require('../config/db')
 const HttpError = require('../utils/httpError')
 const { logAudit } = require('../services/auditService')
+const { sendResultReadySms } = require('../services/smsService')
 const { checkIsNormal } = require('../utils/referenceRange')
 const { sendReportReadyEmail } = require('../services/emailService')
 const { generateReportPdfBuffer } = require('../utils/reportPdfGenerator')
@@ -17,9 +18,9 @@ async function dispatchReportReadyEmail(appointmentId) {
     [appointmentId]
   )
 
-  if (apptRes.rows.length === 0) return
+  if (apptRes.rows.length === 0) return { status: 'failed', reason: 'Patient details could not be found.' }
   const appointment = apptRes.rows[0]
-  if (!appointment.patient_email) return
+  if (!appointment.patient_email) return { status: 'skipped', reason: 'No email address is available.' }
 
   const resultsRes = await pool.query(
     `
@@ -42,7 +43,7 @@ async function dispatchReportReadyEmail(appointmentId) {
   const pdfBuffer = await generateReportPdfBuffer(appointment, results)
   const testNames = [...new Set(results.map((r) => r.test_name).filter(Boolean))]
 
-  await sendReportReadyEmail({
+  return sendReportReadyEmail({
     toEmail: appointment.patient_email,
     patientName: appointment.patient_name,
     appointment,
@@ -162,7 +163,69 @@ async function submitResults(req, res) {
 
     await client.query('COMMIT')
 
-    await logAudit(userId, 'Submit Test Results', `Submitted ${results.length} test results for appointment ${appointmentId} and completed tests`)
+    await logAudit(userId, 'Submit Test Results', `Submitted ${results.length} test results for appointment ${appointmentId} and completed tests`).catch((err) => console.error('Failed to audit result submission:', err.message))
+
+    // Send SMS notification if patient has SMS enabled (non-blocking on failure)
+    let smsStatus = { status: 'failed', reason: 'SMS notification could not be processed.' }
+    try {
+      const patientRes = await pool.query(
+        `
+          SELECT u.name AS user_name,
+                 COALESCE(p.phone, up.phone) AS phone,
+                 COALESCE(p.sms_enabled, TRUE) AS sms_enabled,
+                 COALESCE(p.notification_preference, 'BOTH') AS notification_preference,
+                 s.barcode
+          FROM appointments a
+          JOIN users u ON a.patient_id = u.id
+          LEFT JOIN patients p ON p.user_id = u.id
+          LEFT JOIN user_profiles up ON up.user_id = u.id
+          LEFT JOIN samples s ON s.appointment_id = a.id
+          WHERE a.id = $1
+          LIMIT 1
+        `,
+        [appointmentId]
+      )
+
+      if (patientRes.rows.length > 0) {
+        const { user_name, phone, sms_enabled, notification_preference, barcode } = patientRes.rows[0]
+        const wantsSms = sms_enabled && ['SMS', 'BOTH'].includes(notification_preference)
+
+        if (!phone) {
+          smsStatus = { status: 'skipped', reason: 'No phone number is available.' }
+          console.warn(`[SMS Skipped] No phone number found for patient "${user_name}" (appointment ${appointmentId}).`)
+        } else if (!wantsSms) {
+          smsStatus = { status: 'skipped', reason: 'SMS notifications are disabled for this patient.' }
+          console.log(`[SMS Skipped] SMS notifications disabled for patient "${user_name}" (appointment ${appointmentId}).`)
+        } else {
+          const referenceCode = barcode || appointmentId.slice(0, 8).toUpperCase()
+          const smsOutcome = await sendResultReadySms({
+            phone,
+            patientName: user_name,
+            referenceCode,
+          })
+
+          if (smsOutcome.sent) {
+            smsStatus = { status: 'accepted' }
+            try {
+            await pool.query(
+              `UPDATE reports SET sent_via_sms = TRUE, updated_at = NOW() WHERE appointment_id = $1`,
+              [appointmentId]
+            )
+            await logAudit(userId, 'Send Result Ready SMS', `Sent result-ready SMS to ${smsOutcome.recipient} for appointment ${appointmentId}`)
+            } catch (recordErr) {
+              console.error('Failed to record SMS status:', recordErr.message)
+            }
+          } else {
+            smsStatus = { status: 'failed', reason: smsOutcome.mocked ? 'SMS service is not configured. No SMS was sent.' : 'The phone number is invalid.' }
+          }
+        }
+      } else {
+        console.warn(`[SMS Skipped] Appointment ${appointmentId} not found when looking up patient phone.`)
+      }
+    } catch (smsErr) {
+      console.error('Failed to send result-ready SMS:', smsErr.message)
+      smsStatus = { status: 'failed', reason: 'SMS could not be sent. Check the SMS service configuration and server logs.' }
+    }
 
     // Broadcast real-time status update to all connected clients
     try {
@@ -176,12 +239,13 @@ async function submitResults(req, res) {
       console.error('Failed to broadcast status update:', socketErr.message)
     }
 
-    // Send report-ready email with PDF attachment in background
-    dispatchReportReadyEmail(appointmentId).catch((emailErr) => {
+    // Return the actual provider outcome so staff can distinguish delivery failure from saved results.
+    const emailStatus = await dispatchReportReadyEmail(appointmentId).catch((emailErr) => {
       console.error('Failed to dispatch report-ready email:', emailErr.message)
+      return { status: 'failed', reason: 'The report email could not be prepared or sent. Check the server logs.' }
     })
 
-    res.status(200).json({ message: 'Results submitted successfully and appointment marked as completed.' })
+    res.status(200).json({ message: 'Results submitted successfully and appointment marked as completed.', notifications: { email: emailStatus, sms: smsStatus } })
   } catch (error) {
     await client.query('ROLLBACK')
     throw error;

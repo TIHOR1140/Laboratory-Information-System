@@ -37,12 +37,14 @@ async function createUser(req, res) {
     throw new HttpError(403, `You are not allowed to create users with the role ${targetRole}.`)
   }
 
-  // Manual email normalization (since normalizeEmail may not exist)
-  const normalizedEmail = email ? email.toLowerCase().trim() : '';
+  // Normalize email to null when omitted so multiple patients without email don't violate UNIQUE constraint
+  const normalizedEmail = email && String(email).trim() ? String(email).toLowerCase().trim() : null
 
-  const existing = await pool.query('SELECT id FROM users WHERE email = $1', [normalizedEmail])
-  if (existing.rowCount > 0) {
-    throw new HttpError(409, 'An account with this email already exists.')
+  if (normalizedEmail) {
+    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [normalizedEmail])
+    if (existing.rowCount > 0) {
+      throw new HttpError(409, 'An account with this email already exists.')
+    }
   }
 
   const passwordHash = await hashPassword(password)

@@ -3,7 +3,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  ClipboardList,
   LoaderCircle,
   PlusCircle,
   Search,
@@ -34,7 +33,6 @@ export function ReceptionDashboardPage() {
 
   // Search & Filter State
   const [apptSearch, setApptSearch] = useState('')
-  const [patientSearch, setPatientSearch] = useState('')
 
   // Active Invoice Detail State
   const [activeInvoice, setActiveInvoice] = useState(null)
@@ -47,6 +45,8 @@ export function ReceptionDashboardPage() {
 
   const [regForm, setRegForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: 'Patient@12345' })
   const [bookForm, setBookForm] = useState({ patientId: '', date: '', reason: '', testIds: [] })
+  const [walkInPatientSearch, setWalkInPatientSearch] = useState('')
+  const [showPatientDropdown, setShowPatientDropdown] = useState(false)
 
   // State for active specimen QR/Barcode label preview
   const [activeLabelAppt, setActiveLabelAppt] = useState(null)
@@ -77,7 +77,7 @@ export function ReceptionDashboardPage() {
   }
 
   useEffect(() => {
-    void loadData()
+    void Promise.resolve().then(() => loadData())
 
     // Listen for real-time status-update events (e.g. results submitted)
     socket.on('status-update', (data) => {
@@ -101,15 +101,23 @@ export function ReceptionDashboardPage() {
     )
   }, [apptSearch, appointments])
 
-  const filteredPatients = useMemo(() => {
-    const query = patientSearch.trim().toLowerCase()
+  const selectedWalkInPatient = useMemo(
+    () => patients.find(p => p.id === bookForm.patientId) || null,
+    [patients, bookForm.patientId]
+  )
+
+  const walkInFilteredPatients = useMemo(() => {
+    const query = walkInPatientSearch.trim().toLowerCase()
     if (!query) return patients
-    return patients.filter(p =>
-      p.firstName.toLowerCase().includes(query) ||
-      p.lastName.toLowerCase().includes(query) ||
-      p.email.toLowerCase().includes(query)
-    )
-  }, [patientSearch, patients])
+    return patients.filter(p => {
+      const fullName = `${p.firstName || ''} ${p.lastName || ''}`.toLowerCase()
+      return (
+        fullName.includes(query) ||
+        (p.phone || '').toLowerCase().includes(query) ||
+        (p.email || '').toLowerCase().includes(query)
+      )
+    })
+  }, [walkInPatientSearch, patients])
 
   const handleRegisterPatient = async (e) => {
     e.preventDefault()
@@ -118,7 +126,8 @@ export function ReceptionDashboardPage() {
     setMessage('')
     try {
       await api.post('/users', { ...regForm, role: 'PATIENT' })
-      setMessage(`Patient registered successfully! Email: ${regForm.email}, Temp Pass: ${regForm.password}`)
+      const emailInfo = regForm.email.trim() ? `Email: ${regForm.email.trim()}, ` : 'No email, '
+      setMessage(`Patient registered successfully! ${emailInfo}Temp Pass: ${regForm.password}`)
       setRegForm({ firstName: '', lastName: '', email: '', phone: '', password: 'Patient@12345' })
       setShowRegForm(false)
       await loadData()
@@ -126,9 +135,7 @@ export function ReceptionDashboardPage() {
       const serverMessage = err?.response?.data?.message
       const serverErrors = err?.response?.data?.errors
       if (serverErrors && typeof serverErrors === 'object') {
-        const errorDetails = Object.entries(serverErrors)
-          .map(([field, msg]) => msg)
-          .join(' ')
+        const errorDetails = Object.values(serverErrors).join(' ')
         setError(`${serverMessage ? `${serverMessage}: ` : ''}${errorDetails}`)
       } else {
         setError(serverMessage || 'Patient registration failed.')
@@ -159,6 +166,8 @@ export function ReceptionDashboardPage() {
       })
       setMessage('Walk-in appointment and invoice created successfully.')
       setBookForm({ patientId: '', date: '', reason: '', testIds: [] })
+      setWalkInPatientSearch('')
+      setShowPatientDropdown(false)
       setShowBookForm(false)
       await loadData()
     } catch (err) {
@@ -193,7 +202,7 @@ export function ReceptionDashboardPage() {
         patient_name: appt.patient_name
       })
       setAmountPaid(parseFloat(res.data.invoice.net_amount).toFixed(2))
-    } catch (err) {
+    } catch {
       setError('Could not retrieve invoice details.')
     }
   }
@@ -246,7 +255,7 @@ export function ReceptionDashboardPage() {
     try {
       const res = await api.get(`/results/appointment/${appt.id}`)
       setReportResults(res.data)
-    } catch (err) {
+    } catch {
       setError('Unable to fetch report results for this patient.')
     } finally {
       setLoadingReport(false)
@@ -340,7 +349,6 @@ export function ReceptionDashboardPage() {
                 {filteredAppointments.map((appt) => {
                   const isScheduled = appt.status === 'SCHEDULED'
                   const isCompleted = appt.status === 'COMPLETED'
-                  const isCancelled = appt.status === 'CANCELLED'
                   const isPaid = appt.payment_status === 'PAID'
                   const hasSample = appt.sample_status && appt.sample_status !== 'PENDING'
 
@@ -557,7 +565,7 @@ export function ReceptionDashboardPage() {
                 <TextField label="First Name" value={regForm.firstName} onChange={(value) => setRegForm(c => ({ ...c, firstName: value }))} placeholder="e.g. John" />
                 <TextField label="Last Name" value={regForm.lastName} onChange={(value) => setRegForm(c => ({ ...c, lastName: value }))} placeholder="e.g. Doe" />
               </div>
-              <TextField label="Email Address" type="email" value={regForm.email} onChange={(value) => setRegForm(c => ({ ...c, email: value }))} placeholder="patient@gmail.com" />
+              <TextField label="Email Address (Optional)" type="email" required={false} value={regForm.email} onChange={(value) => setRegForm(c => ({ ...c, email: value }))} placeholder="patient@gmail.com (optional)" />
               <TextField label="Phone Number" value={regForm.phone} onChange={(value) => setRegForm(c => ({ ...c, phone: value }))} placeholder="e.g. 0771234567" />
               <TextField label="Temporary Password" value={regForm.password} onChange={(value) => setRegForm(c => ({ ...c, password: value }))} />
 
@@ -589,22 +597,77 @@ export function ReceptionDashboardPage() {
             </div>
 
             <form onSubmit={handleBookWalkIn} className="mt-4 space-y-4 overflow-y-auto flex-1 pr-1">
-              <label className="block space-y-1.5 font-semibold">
+              <div className="space-y-1.5 font-semibold relative">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Select Patient Profile</span>
-                <select
-                  value={bookForm.patientId}
-                  onChange={(e) => setBookForm(c => ({ ...c, patientId: e.target.value }))}
-                  required
-                  className="block w-full min-w-0 max-w-full min-h-[44px] appearance-none rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-slate-900 dark:text-slate-100 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
-                >
-                  <option value="">-- Choose registered patient --</option>
-                  {patients.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.firstName} {p.lastName} ({p.email})
-                    </option>
-                  ))}
-                </select>
-              </label>
+                {selectedWalkInPatient ? (
+                  <div className="flex items-center justify-between rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100">
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{selectedWalkInPatient.firstName} {selectedWalkInPatient.lastName}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {selectedWalkInPatient.phone || 'No phone'} • {selectedWalkInPatient.email || 'No email'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBookForm(c => ({ ...c, patientId: '' }))
+                        setWalkInPatientSearch('')
+                        setShowPatientDropdown(true)
+                      }}
+                      className="ml-2 rounded-md p-1 text-slate-400 hover:bg-white dark:hover:bg-slate-800 hover:text-slate-700 transition"
+                      title="Change patient"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={walkInPatientSearch}
+                        onFocus={() => setShowPatientDropdown(true)}
+                        onChange={(e) => {
+                          setWalkInPatientSearch(e.target.value)
+                          setShowPatientDropdown(true)
+                        }}
+                        placeholder="Search patient by name, phone, or email..."
+                        className="block w-full min-w-0 max-w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 pl-9 pr-3.5 py-2.5 text-slate-900 dark:text-slate-100 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition"
+                      />
+                    </div>
+                    {showPatientDropdown && (
+                      <div className="mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg divide-y divide-slate-100 dark:divide-slate-800">
+                        {walkInFilteredPatients.length === 0 ? (
+                          <div className="px-3.5 py-3 text-xs text-slate-500 dark:text-slate-400">
+                            No matching patients found.
+                          </div>
+                        ) : (
+                          walkInFilteredPatients.map(p => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                setBookForm(c => ({ ...c, patientId: p.id }))
+                                setWalkInPatientSearch('')
+                                setShowPatientDropdown(false)
+                              }}
+                              className="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 dark:hover:bg-slate-800 transition flex flex-col"
+                            >
+                              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                {p.firstName} {p.lastName}
+                              </span>
+                              <span className="text-xs text-slate-500 dark:text-slate-400">
+                                {p.phone || 'No phone'} • {p.email || 'No email'}
+                              </span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               <label className="block space-y-1.5 font-semibold">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Preferred Date & Time</span>
@@ -980,7 +1043,7 @@ function BarcodeSVG({ value }) {
   );
 }
 
-function TextField({ label, value, onChange, placeholder, type = 'text' }) {
+function TextField({ label, value, onChange, placeholder, type = 'text', required = true }) {
   return (
     <label className="block space-y-1 w-full font-semibold">
       <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
@@ -989,7 +1052,7 @@ function TextField({ label, value, onChange, placeholder, type = 'text' }) {
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        required
+        required={required}
         className="w-full min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 transition"
       />
     </label>

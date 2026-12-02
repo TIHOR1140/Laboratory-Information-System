@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   LayoutDashboard,
   LogOut,
@@ -10,8 +10,10 @@ import {
   Sun,
   Moon,
   X,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 import { ChatbotWidget } from './ChatbotWidget.jsx'
 
@@ -47,14 +49,20 @@ const roleLabels = {
 export function AppLayout() {
   const { user, logout } = useAuth()
   const navigation = navigationByRole[user?.role] || []
-  const initials = `${user?.firstName?.[0] || ''}${user?.lastName?.[0] || ''}`.toUpperCase()
+  const location = useLocation()
   const displayUserName =
     user?.name ||
     [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
     user?.email ||
     'User'
+  const initials = (user?.firstName || user?.lastName
+    ? `${user?.firstName?.[0] || ''}${user?.lastName?.[0] || ''}`
+    : displayUserName.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('')).toUpperCase()
+  const currentPage = navigation.find((item) => location.pathname === item.to)?.label
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const profileRef = useRef(null)
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem('lis_theme') === 'dark'
   })
@@ -78,13 +86,29 @@ export function AppLayout() {
     return () => document.removeEventListener('keydown', handleKey)
   }, [mobileNavOpen])
 
+  useEffect(() => {
+    if (!profileOpen) return
+    const closeOnOutside = (event) => {
+      if (!profileRef.current?.contains(event.target)) setProfileOpen(false)
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setProfileOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [profileOpen])
+
   return (
     <div className="flex min-h-screen md:h-screen w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 transition-colors duration-150">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 md:flex md:flex-col print:hidden shrink-0">
         <div className="flex h-16 items-center border-b border-slate-200 dark:border-slate-800 px-5">
           <Link to="/" className="flex items-center gap-3 min-w-0">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-slate-200 dark:ring-slate-700 bg-white dark:bg-slate-900 p-0.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-slate-200 dark:ring-slate-700 bg-white dark:bg-slate-900 p-0.5">
               <img src="/lab-logo.png" alt="Life Care LIS" className="h-full w-full object-contain" />
             </span>
             <div className="min-w-0">
@@ -223,7 +247,7 @@ export function AppLayout() {
       {/* Main Panel Content Area */}
       <div className="flex flex-1 flex-col min-w-0 md:overflow-hidden">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 print:hidden">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 shadow-sm print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -242,9 +266,10 @@ export function AppLayout() {
               <span className="text-sm font-bold text-slate-900 dark:text-white truncate">Life Care LIS</span>
             </Link>
 
-            <div className="hidden md:flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <span>{roleLabels[user?.role] || 'Clinical Workspace'}</span>
-            </div>
+            <nav aria-label="Current page" className="hidden md:flex items-center gap-2 text-sm min-w-0">
+              <span className="text-slate-500 dark:text-slate-400">{roleLabels[user?.role] || 'Clinical Workspace'}</span>
+              {currentPage && <><ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" /><span aria-current="page" className="font-semibold text-slate-800 dark:text-slate-100 truncate">{currentPage}</span></>}
+            </nav>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -258,27 +283,20 @@ export function AppLayout() {
               {darkMode ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
 
-            <Link
-              to="/profile"
-              aria-label="Open profile settings"
-              className="hidden sm:flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-100 dark:bg-blue-950 text-[11px] font-bold text-blue-700 dark:text-blue-300">
-                {initials || 'U'}
-              </span>
-              <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[140px] truncate">
-                {displayUserName}
-              </span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={logout}
-              aria-label="Sign out"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-            >
+            <div ref={profileRef} className="relative">
+              <button type="button" onClick={() => setProfileOpen((open) => !open)} aria-label="Account menu" aria-expanded={profileOpen} aria-controls="account-menu" className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 sm:px-3 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-100 dark:bg-blue-950 text-[11px] font-bold text-blue-700 dark:text-blue-300">{initials || 'U'}</span>
+                <span className="hidden sm:block text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[140px] truncate">{displayUserName}</span>
+                <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              </button>
+              {profileOpen && <div id="account-menu" className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-lg">
+                <div className="border-b border-slate-100 dark:border-slate-800 px-3 py-2"><p className="truncate text-sm font-semibold">{displayUserName}</p><p className="truncate text-xs text-slate-500 dark:text-slate-400">{user?.email}</p></div>
+                <Link to="/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><UserCircle2 className="h-4 w-4" aria-hidden="true" />Profile &amp; settings</Link>
+              </div>}
+            </div>
+            <button type="button" onClick={logout} aria-label="Sign out" title="Sign out" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
         </header>

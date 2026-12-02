@@ -29,6 +29,9 @@ if (smtpUser && smtpPass) {
       host: smtpHost || 'smtp.gmail.com',
       port: parseInt(smtpPort) || 587,
       secure: smtpPort == 465,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
       auth: {
         user: smtpUser,
         pass: smtpPass,
@@ -91,20 +94,7 @@ async function sendOTPEmail(toEmail, code, userName) {
     }
   }
 
-  // Fallback: Log to files
-  const logDir = path.join(__dirname, '../../tmp')
-  if (!fs.existsSync(logDir)) {
-    fs.mkdirSync(logDir, { recursive: true })
-  }
-  const logPath = path.join(logDir, 'sent_emails.log')
-  const logMessage = `[${new Date().toISOString()}] To: ${toEmail} | Code: ${code} | Subject: Your LIS 2-Step Verification Code\n`
-  fs.appendFileSync(logPath, logMessage)
-
-  console.log(`\n======================================================`)
-  console.log(`[EMAIL SERVICE MOCK] Sent to: ${toEmail}`)
-  console.log(`[EMAIL SERVICE MOCK] OTP Verification Code: ${code}`)
-  console.log(`[EMAIL SERVICE MOCK] Details logged to: ${logPath}`)
-  console.log(`======================================================\n`)
+  throw new Error('Verification email could not be sent by any configured provider.')
 }
 
 async function sendPasswordResetEmail(toEmail, resetLink, userName) {
@@ -154,16 +144,7 @@ async function sendPasswordResetEmail(toEmail, resetLink, userName) {
     }
   }
 
-  // Fallback: Log to files
-  const logDir = path.join(__dirname, '../../tmp')
-  if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true })
-  const logPath = path.join(logDir, 'sent_emails.log')
-  fs.appendFileSync(logPath, `[${new Date().toISOString()}] To: ${toEmail} | Reset Link: ${resetLink}\n`)
-
-  console.log(`\n======================================================`)
-  console.log(`[EMAIL SERVICE MOCK] Sent to: ${toEmail}`)
-  console.log(`[EMAIL SERVICE MOCK] Password Reset Link: ${resetLink}`)
-  console.log(`======================================================\n`)
+  throw new Error('Password reset email could not be sent by any configured provider.')
 }
 
 async function sendReportReadyEmail({ toEmail, patientName, appointment, testNames = [], pdfBuffer }) {
@@ -280,7 +261,7 @@ async function sendReportReadyEmail({ toEmail, patientName, appointment, testNam
           : [],
       })
       console.log(`[SMTP] Report email with PDF successfully sent to ${toEmail}`)
-      return
+      return { status: 'accepted' }
     } catch (error) {
       console.error('[SMTP] Failed to send report email, falling back:', error.message)
     }
@@ -300,7 +281,7 @@ async function sendReportReadyEmail({ toEmail, patientName, appointment, testNam
       })
       if (response.error) throw new Error(response.error.message || 'Resend API Error')
       console.log(`[Resend] Report email with PDF successfully sent to ${toEmail}`)
-      return
+      return { status: 'accepted' }
     } catch (error) {
       console.error('[Resend] Failed to send report email via Resend:', error.message)
     }
@@ -319,6 +300,7 @@ async function sendReportReadyEmail({ toEmail, patientName, appointment, testNam
   console.log(`[EMAIL SERVICE MOCK] Report Ready Email -> ${toEmail}`)
   console.log(`[EMAIL SERVICE MOCK] Attachment: ${filename} (${pdfBuffer ? pdfBuffer.length : 0} bytes)`)
   console.log(`======================================================\n`)
+  return { status: 'failed', reason: 'Email delivery failed or is not configured. No email was sent.' }
 }
 
 module.exports = {
