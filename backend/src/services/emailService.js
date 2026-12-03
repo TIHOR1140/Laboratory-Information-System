@@ -2,44 +2,78 @@ const nodemailer = require('nodemailer')
 const fs = require('fs')
 const path = require('path')
 
-const resendApiKey = process.env.RESEND_API_KEY
-const resendFrom = process.env.RESEND_FROM || 'onboarding@resend.dev'
+// const resendApiKey = process.env.RESEND_API_KEY
+// const resendFrom = process.env.RESEND_FROM || 'onboarding@resend.dev'
 
-let resendClient
-if (resendApiKey) {
-  try {
-    const { Resend } = require('resend')
-    resendClient = new Resend(resendApiKey)
-    console.log('✔ Resend client initialized successfully.')
-  } catch (err) {
-    console.error('Failed to load Resend SDK:', err.message)
+// let resendClient
+// if (resendApiKey) {
+//   try {
+//     const { Resend } = require('resend')
+//     resendClient = new Resend(resendApiKey)
+//     console.log('✔ Resend client initialized successfully.')
+//   } catch (err) {
+//     console.error('Failed to load Resend SDK:', err.message)
+//   }
+// }
+
+// const smtpHost = process.env.SMTP_HOST || (process.env.SMTP_USER ? 'smtp.gmail.com' : null)
+// const smtpPort = process.env.SMTP_PORT || 587
+// const smtpUser = process.env.SMTP_USER
+// const smtpPass = process.env.SMTP_PASS
+// const smtpFrom = process.env.SMTP_FROM || (smtpUser ? `LIS Workspace <${smtpUser}>` : 'no-reply@lis.local')
+
+// let transporter
+// if (smtpUser && smtpPass) {
+//   try {
+//     transporter = nodemailer.createTransport({
+//       host: smtpHost || 'smtp.gmail.com',
+//       port: parseInt(smtpPort) || 587,
+//       secure: smtpPort == 465,
+//       connectionTimeout: 10000,
+//       greetingTimeout: 10000,
+//       socketTimeout: 20000,
+//       auth: {
+//         user: smtpUser,
+//         pass: smtpPass,
+//       },
+//     })
+//     console.log('✔ SMTP Mail Transporter initialized successfully.')
+//   } catch (err) {
+//     console.error('Failed to initialize SMTP Transporter:', err.message)
+//   }
+// }
+
+const brevoApiKey = process.env.BREVO_API_KEY
+const brevoFromEmail = process.env.BREVO_FROM_EMAIL || process.env.SMTP_USER
+const brevoFromName = process.env.BREVO_FROM_NAME || 'LIS Workspace'
+
+async function sendViaBrevo({ toEmail, toName, subject, htmlContent, textContent, attachments }) {
+  if (!brevoApiKey || !brevoFromEmail) {
+    throw new Error('Brevo is not configured (missing BREVO_API_KEY or BREVO_FROM_EMAIL).')
   }
-}
 
-const smtpHost = process.env.SMTP_HOST || (process.env.SMTP_USER ? 'smtp.gmail.com' : null)
-const smtpPort = process.env.SMTP_PORT || 587
-const smtpUser = process.env.SMTP_USER
-const smtpPass = process.env.SMTP_PASS
-const smtpFrom = process.env.SMTP_FROM || (smtpUser ? `LIS Workspace <${smtpUser}>` : 'no-reply@lis.local')
+  const payload = {
+    sender: { name: brevoFromName, email: brevoFromEmail },
+    to: [{ email: toEmail, name: toName || toEmail }],
+    subject,
+    htmlContent,
+    ...(textContent ? { textContent } : {}),
+    ...(attachments?.length ? { attachment: attachments } : {}),
+  }
 
-let transporter
-if (smtpUser && smtpPass) {
-  try {
-    transporter = nodemailer.createTransport({
-      host: smtpHost || 'smtp.gmail.com',
-      port: parseInt(smtpPort) || 587,
-      secure: smtpPort == 465,
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 20000,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    })
-    console.log('✔ SMTP Mail Transporter initialized successfully.')
-  } catch (err) {
-    console.error('Failed to initialize SMTP Transporter:', err.message)
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': brevoApiKey,
+    },
+    body: JSON.stringify(payload),
+  })
+
+  if (!res.ok) {
+    const errBody = await res.text()
+    throw new Error(`Brevo API error (${res.status}): ${errBody}`)
   }
 }
 
@@ -59,38 +93,54 @@ async function sendOTPEmail(toEmail, code, userName) {
   `
 
   // 1. Try SMTP transporter if configured (Gmail / custom SMTP sends to any recipient)
-  if (transporter) {
-    try {
-      await transporter.sendMail({
-        from: smtpFrom,
-        to: toEmail,
-        subject: 'Your LIS 2-Step Verification Code',
-        text: `Your LIS 2-Step Verification Code is: ${code}. Valid for 10 minutes.`,
-        html: htmlContent,
-      })
-      console.log(`[SMTP] Verification email successfully sent to ${toEmail}`)
-      return
-    } catch (error) {
-      console.error('[SMTP] Failed to send mail, falling back:', error.message)
-    }
-  }
+  // if (transporter) {
+  //   try {
+  //     await transporter.sendMail({
+  //       from: smtpFrom,
+  //       to: toEmail,
+  //       subject: 'Your LIS 2-Step Verification Code',
+  //       text: `Your LIS 2-Step Verification Code is: ${code}. Valid for 10 minutes.`,
+  //       html: htmlContent,
+  //     })
+  //     console.log(`[SMTP] Verification email successfully sent to ${toEmail}`)
+  //     return
+  //   } catch (error) {
+  //     console.error('[SMTP] Failed to send mail, falling back:', error.message)
+  //   }
+  // }
 
   // 2. Try Resend if configured
-  if (resendClient) {
+  // if (resendClient) {
+  //   try {
+  //     const response = await resendClient.emails.send({
+  //       from: resendFrom,
+  //       to: toEmail,
+  //       subject: 'Your LIS 2-Step Verification Code',
+  //       html: htmlContent,
+  //     })
+  //     if (response.error) {
+  //       throw new Error(response.error.message || 'Resend API Error')
+  //     }
+  //     console.log(`[Resend] Verification email successfully sent to ${toEmail}`)
+  //     return
+  //   } catch (error) {
+  //     console.error('[Resend] Failed to send email via Resend:', error.message)
+  //   }
+  // }
+
+  if (brevoApiKey) {
     try {
-      const response = await resendClient.emails.send({
-        from: resendFrom,
-        to: toEmail,
+      await sendViaBrevo({
+        toEmail,
+        toName: userName,
         subject: 'Your LIS 2-Step Verification Code',
-        html: htmlContent,
+        textContent: `Your LIS 2-Step Verification Code is: ${code}. Valid for 10 minutes.`,
+        htmlContent,
       })
-      if (response.error) {
-        throw new Error(response.error.message || 'Resend API Error')
-      }
-      console.log(`[Resend] Verification email successfully sent to ${toEmail}`)
+      console.log(`[Brevo] Verification email successfully sent to ${toEmail}`)
       return
     } catch (error) {
-      console.error('[Resend] Failed to send email via Resend:', error.message)
+      console.error('[Brevo] Failed to send email:', error.message)
     }
   }
 
@@ -112,35 +162,51 @@ async function sendPasswordResetEmail(toEmail, resetLink, userName) {
     </div>
   `
 
-  if (transporter) {
-    try {
-      await transporter.sendMail({
-        from: smtpFrom,
-        to: toEmail,
-        subject: 'Reset your LIS Password',
-        text: `You requested a password reset. Please click this link to reset your password: ${resetLink} . Valid for 30 minutes.`,
-        html: htmlContent,
-      })
-      console.log(`[SMTP] Password reset email successfully sent to ${toEmail}`)
-      return
-    } catch (error) {
-      console.error('[SMTP] Failed to send mail, falling back:', error.message)
-    }
-  }
+  // if (transporter) {
+  //   try {
+  //     await transporter.sendMail({
+  //       from: smtpFrom,
+  //       to: toEmail,
+  //       subject: 'Reset your LIS Password',
+  //       text: `You requested a password reset. Please click this link to reset your password: ${resetLink} . Valid for 30 minutes.`,
+  //       html: htmlContent,
+  //     })
+  //     console.log(`[SMTP] Password reset email successfully sent to ${toEmail}`)
+  //     return
+  //   } catch (error) {
+  //     console.error('[SMTP] Failed to send mail, falling back:', error.message)
+  //   }
+  // }
 
-  if (resendClient) {
+  // if (resendClient) {
+  //   try {
+  //     const response = await resendClient.emails.send({
+  //       from: resendFrom,
+  //       to: toEmail,
+  //       subject: 'Reset your LIS Password',
+  //       html: htmlContent,
+  //     })
+  //     if (response.error) throw new Error(response.error.message || 'Resend API Error')
+  //     console.log(`[Resend] Password reset email successfully sent to ${toEmail}`)
+  //     return
+  //   } catch (error) {
+  //     console.error('[Resend] Failed to send email via Resend:', error.message)
+  //   }
+  // }
+
+  if (brevoApiKey) {
     try {
-      const response = await resendClient.emails.send({
-        from: resendFrom,
-        to: toEmail,
+      await sendViaBrevo({
+        toEmail,
+        toName: userName,
         subject: 'Reset your LIS Password',
-        html: htmlContent,
+        textContent: `You requested a password reset. Please click this link to reset your password: ${resetLink} . Valid for 30 minutes.`,
+        htmlContent,
       })
-      if (response.error) throw new Error(response.error.message || 'Resend API Error')
-      console.log(`[Resend] Password reset email successfully sent to ${toEmail}`)
+      console.log(`[Brevo] Password reset email successfully sent to ${toEmail}`)
       return
     } catch (error) {
-      console.error('[Resend] Failed to send email via Resend:', error.message)
+      console.error('[Brevo] Failed to send email:', error.message)
     }
   }
 
@@ -248,44 +314,63 @@ async function sendReportReadyEmail({ toEmail, patientName, appointment, testNam
     'Clinical LIS Workspace © 2026',
   ].join('\n')
 
-  if (transporter) {
-    try {
-      await transporter.sendMail({
-        from: smtpFrom,
-        to: toEmail,
-        subject,
-        text: textContent,
-        html: htmlContent,
-        attachments: pdfBuffer
-          ? [{ filename, content: pdfBuffer, contentType: 'application/pdf' }]
-          : [],
-      })
-      console.log(`[SMTP] Report email with PDF successfully sent to ${toEmail}`)
-      return { status: 'accepted' }
-    } catch (error) {
-      console.error('[SMTP] Failed to send report email, falling back:', error.message)
-    }
-  }
+  // if (transporter) {
+  //   try {
+  //     await transporter.sendMail({
+  //       from: smtpFrom,
+  //       to: toEmail,
+  //       subject,
+  //       text: textContent,
+  //       html: htmlContent,
+  //       attachments: pdfBuffer
+  //         ? [{ filename, content: pdfBuffer, contentType: 'application/pdf' }]
+  //         : [],
+  //     })
+  //     console.log(`[SMTP] Report email with PDF successfully sent to ${toEmail}`)
+  //     return { status: 'accepted' }
+  //   } catch (error) {
+  //     console.error('[SMTP] Failed to send report email, falling back:', error.message)
+  //   }
+  // }
 
-  if (resendClient) {
-    try {
-      const response = await resendClient.emails.send({
-        from: resendFrom,
-        to: toEmail,
-        subject,
-        html: htmlContent,
-        text: textContent,
-        attachments: pdfBuffer
-          ? [{ filename, content: pdfBuffer }]
-          : [],
-      })
-      if (response.error) throw new Error(response.error.message || 'Resend API Error')
-      console.log(`[Resend] Report email with PDF successfully sent to ${toEmail}`)
-      return { status: 'accepted' }
-    } catch (error) {
-      console.error('[Resend] Failed to send report email via Resend:', error.message)
-    }
+  // if (resendClient) {
+  //   try {
+  //     const response = await resendClient.emails.send({
+  //       from: resendFrom,
+  //       to: toEmail,
+  //       subject,
+  //       html: htmlContent,
+  //       text: textContent,
+  //       attachments: pdfBuffer
+  //         ? [{ filename, content: pdfBuffer }]
+  //         : [],
+  //     })
+  //     if (response.error) throw new Error(response.error.message || 'Resend API Error')
+  //     console.log(`[Resend] Report email with PDF successfully sent to ${toEmail}`)
+  //     return { status: 'accepted' }
+  //   } catch (error) {
+  //     console.error('[Resend] Failed to send report email via Resend:', error.message)
+  //   }
+  // }
+
+  if (brevoApiKey) {
+  try {
+    await sendViaBrevo({
+      toEmail,
+      toName: patientName,
+      subject,
+      textContent,
+      htmlContent,
+      attachments: pdfBuffer
+        ? [{ name: filename, content: pdfBuffer.toString('base64') }]
+        : undefined,
+    })
+    console.log(`[Brevo] Report email with PDF successfully sent to ${toEmail}`)
+    return { status: 'accepted' }
+  } catch (error) {
+    console.error('[Brevo] Failed to send report email:', error.message)
   }
+}
 
   // Fallback: Log to file
   const logDir = path.join(__dirname, '../../tmp')
