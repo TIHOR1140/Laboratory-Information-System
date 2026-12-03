@@ -149,7 +149,18 @@ useEffect(() => {
       setSuccess('Appointment and invoice created successfully.')
       await loadPageData()
     } catch (err) {
-      setFormError(err?.response?.data?.message || 'Failed to book appointment.')
+      if (!err.response || err.response.status >= 500) {
+        setIsModalOpen(false)
+        try {
+          const refreshed = await api.get('/appointments')
+          setAppointments(refreshed.data)
+          setError('The booking outcome is uncertain. Check your refreshed appointments before trying again to avoid a duplicate.')
+        } catch {
+          setError('The booking outcome is uncertain and appointments could not be refreshed. Check your appointments before trying again.')
+        }
+      } else {
+        setFormError(err?.response?.data?.message || 'Failed to book appointment.')
+      }
     } finally {
       setSaving(false)
     }

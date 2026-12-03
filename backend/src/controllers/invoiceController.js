@@ -15,6 +15,9 @@ async function listInvoices(req, res) {
 
 async function getInvoiceByAppointment(req, res) {
   const { appointmentId } = req.params
+  if (!['PATIENT', 'RECEPTIONIST', 'TECHNICIAN', 'ADMIN'].includes(req.auth.role)) {
+    throw new HttpError(403, 'You are not allowed to access this resource.')
+  }
   
   const result = await pool.query(
     `
@@ -22,9 +25,9 @@ async function getInvoiceByAppointment(req, res) {
       FROM invoices i
       JOIN appointments a ON i.appointment_id = a.id
       JOIN users u ON a.patient_id = u.id
-      WHERE i.appointment_id = $1
+      WHERE i.appointment_id = $1 AND ($2 <> 'PATIENT' OR a.patient_id = $3)
     `,
-    [appointmentId]
+    [appointmentId, req.auth.role, req.auth.sub]
   )
 
   if (result.rows.length === 0) {

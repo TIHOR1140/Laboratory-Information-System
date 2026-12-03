@@ -55,6 +55,14 @@ async function dispatchReportReadyEmail(appointmentId) {
 async function getResultsByAppointment(req, res) {
   const { appointmentId } = req.params
 
+  const allowedRoles = ['PATIENT', 'RECEPTIONIST', 'TECHNICIAN', 'ADMIN']
+  if (!allowedRoles.includes(req.auth.role)) throw new HttpError(403, 'You are not allowed to access this resource.')
+  const appointment = await pool.query(
+    'SELECT id FROM appointments WHERE id = $1 AND ($2 <> \'PATIENT\' OR patient_id = $3)',
+    [appointmentId, req.auth.role, req.auth.sub],
+  )
+  if (!appointment.rowCount) throw new HttpError(404, 'Appointment not found.')
+
   const result = await pool.query(
     `
       SELECT tr.*, 
@@ -256,6 +264,7 @@ async function submitResults(req, res) {
 
 async function verifyReport(req, res) {
   const { barcode } = req.params
+  res.set('Cache-Control', 'no-store')
 
   if (!barcode) {
     throw new HttpError(400, 'Barcode identifier is required.')
@@ -264,13 +273,7 @@ async function verifyReport(req, res) {
   // Find appointment by barcode
   const apptResult = await pool.query(
     `
-      SELECT a.*, u.name as patient_name, u.email as patient_email,
-             s.barcode, s.status as sample_status,
-             i.id as invoice_id, i.net_amount, i.payment_status
-      FROM appointments a
-      JOIN samples s ON a.id = s.appointment_id
-      JOIN users u ON a.patient_id = u.id
-      LEFT JOIN invoices i ON a.id = i.appointment_id
+      SELECT 1 FROM samples s
       WHERE s.barcode = $1
     `,
     [barcode]
@@ -280,30 +283,7 @@ async function verifyReport(req, res) {
     throw new HttpError(404, 'No matching clinical record found for this barcode.')
   }
 
-  const appointment = apptResult.rows[0]
-
-  // Fetch test results for this appointment
-  const resultsResult = await pool.query(
-    `
-      SELECT tr.*, 
-             t.name as test_name, 
-             t.code as test_code, 
-             COALESCE(tp.name, t.name) as parameter_name,
-             COALESCE(tr.unit, tp.unit, t.unit) as unit,
-             COALESCE(tr.reference_range, tp.reference_range, t.reference_range) as reference_range
-      FROM test_results tr
-      JOIN tests t ON tr.test_id = t.id
-      LEFT JOIN test_parameters tp ON tr.parameter_id = tp.id
-      WHERE tr.appointment_id = $1
-      ORDER BY t.name, tp.display_order ASC, tr.created_at ASC
-    `,
-    [appointment.id]
-  )
-
-  res.status(200).json({
-    appointment,
-    results: resultsResult.rows,
-  })
+  res.status(200).json({ referenceFound: true })
 }
 
 module.exports = {

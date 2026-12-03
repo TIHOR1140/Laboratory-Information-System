@@ -57,34 +57,22 @@ async function updateProfile(req, res) {
       [nameFromFields || null, req.auth.sub],
     )
 
+    // Missing fields are unchanged; an explicitly supplied empty string or null clears a field.
+    const fields = {
+      phone: 'phone', emergencyContactNumber: 'emergency_contact', streetAddress: 'street_address',
+      city: 'city', district: 'district', bloodGroup: 'blood_group', allergies: 'allergies', medicalNotes: 'medical_notes',
+    }
+    const supplied = Object.entries(fields).filter(([key]) => Object.hasOwn(req.body, key))
+    for (const [key] of supplied) {
+      if (req.body[key] !== null && typeof req.body[key] !== 'string') throw new HttpError(400, `${key} must be a string or null.`)
+    }
+    const values = supplied.map(([key]) => req.body[key]?.trim() || null)
     const hasProfile = await client.query('SELECT id FROM user_profiles WHERE user_id = $1', [req.auth.sub])
     if (hasProfile.rowCount > 0) {
-      await client.query(
-        `
-          UPDATE user_profiles
-          SET phone = COALESCE($1, phone),
-              emergency_contact = COALESCE($2, emergency_contact),
-              street_address = COALESCE($3, street_address),
-              city = COALESCE($4, city),
-              district = COALESCE($5, district),
-              blood_group = COALESCE(NULLIF($6, ''), blood_group),
-              allergies = COALESCE(NULLIF($7, ''), allergies),
-              medical_notes = COALESCE(NULLIF($8, ''), medical_notes),
-              updated_at = NOW()
-          WHERE user_id = $9
-        `,
-        [
-          phone?.trim() || null,
-          emergencyContactNumber?.trim() || null,
-          streetAddress?.trim() || null,
-          city?.trim() || null,
-          district?.trim() || null,
-          bloodGroup?.trim() || '',
-          allergies?.trim() || '',
-          medicalNotes?.trim() || '',
-          req.auth.sub,
-        ],
-      )
+      if (supplied.length) {
+        const assignments = supplied.map(([, column], index) => `${column} = $${index + 1}`).join(', ')
+        await client.query(`UPDATE user_profiles SET ${assignments}, updated_at = NOW() WHERE user_id = $${values.length + 1}`, [...values, req.auth.sub])
+      }
     } else {
       await client.query(
         `
