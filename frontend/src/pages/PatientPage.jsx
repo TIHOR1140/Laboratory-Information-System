@@ -15,7 +15,8 @@ import {
   FileCheck2,
   CreditCard,
 } from 'lucide-react'
-import { generateLabReport } from '../utils/generateLabReport.js'
+import { generateLabReport, printLabReport } from '../utils/generateLabReport.js'
+import LabReportPreview from '../components/LabReportPreview.jsx'
 import { api } from '../lib/api.js'
 import { socket } from '../lib/socket.js'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
@@ -77,17 +78,21 @@ export function PatientPage() {
     }
   }
 
-  useEffect(() => {
+
+useEffect(() => {
+  void loadPageData()
+
+  const handleStatusUpdate = () => {
     void loadPageData()
+  }
 
-    socket.on('status-update', () => {
-      void loadPageData()
-    })
+  socket.on('status-update', handleStatusUpdate)
 
-    return () => {
-      socket.off('status-update')
-    }
-  }, [])
+  return () => {
+    socket.off('status-update', handleStatusUpdate)
+  }
+}, [])
+
 
   const stats = useMemo(() => {
     const scheduled = appointments.filter((a) => a.status === 'SCHEDULED').length
@@ -181,9 +186,21 @@ export function PatientPage() {
     }
   }
 
-  const handlePrint = () => {
-    window.print()
+  const handlePrint = async () => {
+    if (!activeReportAppt || loadingReport || !reportResults.length) return
+
+    try {
+      await printLabReport(
+        activeReportAppt,
+        reportResults,
+        { showSignature: true }
+      )
+    } catch (err) {
+      console.error('PDF printing error:', err)
+      window.alert(err.message || 'Unable to print laboratory report.')
+    }
   }
+
 
     const handleDownloadPDF = async () => {
     if (!activeReportAppt || !reportResults.length) return
@@ -705,6 +722,7 @@ export function PatientPage() {
             <button
               type="button"
               onClick={handlePrint}
+disabled={loadingReport || downloadingPDF || !reportResults.length}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white hover:bg-blue-700 transition"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
@@ -719,178 +737,12 @@ export function PatientPage() {
             <span className="text-sm font-medium">Loading certified report...</span>
           </div>
         ) : activeReportAppt ? (
-          <div
-            id="printable-report-content"
-            className="space-y-5 bg-white text-slate-900 rounded-lg p-2 sm:p-4 font-sans"
-          >
-            <div className="text-center pb-4 border-b-2 border-slate-900">
-              <h2 className="text-lg sm:text-xl font-bold uppercase tracking-wider text-slate-900">
-                Laboratory Information System (LIS)
-              </h2>
-              <p className="text-[11px] font-semibold text-blue-600 uppercase tracking-widest mt-0.5">
-                Medical Diagnostics Clinic &amp; Laboratory Services
-              </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Colombo, Sri Lanka • Tel: +94 11 234 5678</p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border border-slate-200 rounded-lg p-3.5 bg-slate-50 print:grid-cols-2 print:bg-transparent">
-              <div className="space-y-1 text-xs text-slate-600">
-                <p>
-                  Patient Name:{' '}
-                  <strong className="text-slate-900">{activeReportAppt.patient_name || 'Patient'}</strong>
-                </p>
-                <p>
-                  Appointment:{' '}
-                  <strong className="text-slate-800 tabular-nums">
-                    {formatDateTime(activeReportAppt.appointment_date)}
-                  </strong>
-                </p>
-                <p>
-                  Barcode Sample:{' '}
-                  <strong className="font-mono text-slate-800">{activeReportAppt.barcode || 'N/A'}</strong>
-                </p>
-              </div>
-              <div className="space-y-1 text-xs text-slate-600 sm:text-right print:text-right">
-                <p>
-                  Report Code:{' '}
-                  <strong className="font-mono text-slate-800 uppercase">{activeReportAppt.id.slice(0, 8)}</strong>
-                </p>
-                <p>
-                  Status: <strong className="text-emerald-700 uppercase">Certified</strong>
-                </p>
-                <p className="tabular-nums">
-                  Completed:{' '}
-                  <strong className="text-slate-800">
-                    {activeReportAppt.updated_at
-                      ? new Date(activeReportAppt.updated_at).toLocaleString('en-US', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : 'N/A'}
-                  </strong>
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2.5 sm:hidden print:hidden">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Diagnostic Panels
-              </h4>
-              {reportResults.map((res) => (
-                <div
-                  key={res.id}
-                  className="rounded-lg border border-slate-200 p-3 space-y-1.5 bg-white"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-semibold text-slate-900">
-                        {res.parameter_name || res.test_name}
-                      </p>
-                      <p className="text-[10px] font-mono text-slate-500 uppercase">
-                        {res.test_code}
-                        {res.parameter_name && res.parameter_name !== res.test_name ? ` • ${res.test_name}` : ''}
-                      </p>
-                    </div>
-                    <StatusBadge status={res.is_normal ? 'NORMAL' : 'ABNORMAL'} />
-                  </div>
-                  <div className="flex items-baseline justify-between pt-1 border-t border-slate-100 text-xs tabular-nums">
-                    <span className={res.is_normal ? 'font-bold text-slate-900' : 'font-bold text-rose-700'}>
-                      {res.result_value} <span className="font-normal text-slate-500">{res.unit}</span>
-                    </span>
-                    <span className="text-[11px] text-slate-500">Ref: {res.reference_range}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="hidden sm:block print:block">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 pb-2 mb-2">
-                Diagnostic Panels
-              </h4>
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-300 text-slate-500 uppercase tracking-wider text-[10px] font-semibold">
-                    <th className="py-2">Test Parameter</th>
-                    <th className="py-2">Observed Value</th>
-                    <th className="py-2">Reference Range</th>
-                    <th className="py-2 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 tabular-nums">
-                  {reportResults.map((res) => (
-                    <tr key={res.id} className="text-slate-700">
-                      <td className="py-2.5 pr-3">
-                        <p className="font-semibold text-slate-900">{res.parameter_name || res.test_name}</p>
-                        <p className="text-[10px] font-mono text-slate-400 uppercase">
-                          {res.test_code}
-                          {res.parameter_name && res.parameter_name !== res.test_name ? ` • ${res.test_name}` : ''}
-                        </p>
-                      </td>
-                      <td className="py-2.5 pr-3 font-semibold">
-                        <span className={res.is_normal ? 'text-slate-900' : 'text-rose-700'}>
-                          {res.result_value}
-                        </span>{' '}
-                        <span className="text-[11px] font-normal text-slate-500">{res.unit}</span>
-                      </td>
-                      <td className="py-2.5 pr-3 text-slate-600">{res.reference_range}</td>
-                      <td className="py-2.5 text-right">
-                        <StatusBadge status={res.is_normal ? 'NORMAL' : 'ABNORMAL'} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="pt-6 mt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-slate-500 print:grid-cols-2">
-              <div className="relative text-left">
-                <div className="absolute -top-5 left-28 pointer-events-none select-none z-10 opacity-85">
-                  <img
-                    src="/lab-seal.png"
-                    alt="Official Laboratory Certified Seal"
-                    className="w-24 h-24 object-contain"
-                  />
-                </div>
-                <p className="text-slate-600 font-semibold uppercase tracking-wider text-[10px]">
-                  Authorized Signatory
-                </p>
-                <div className="h-10 flex items-end">
-                  <span className="font-serif italic text-base text-blue-900">[Put Doctor / Officer Name Here]</span>
-                </div>
-                <div className="h-[1px] w-48 bg-slate-300 mt-1 mb-1.5" />
-                <p className="font-semibold text-slate-800 text-[11px]">LIS Certified Medical Officer</p>
-                <p className="text-[10px] text-slate-500">Head of Diagnostic Pathology &amp; Clinical Services</p>
-              </div>
-
-              <div className="sm:text-right print:text-right flex flex-row items-center sm:justify-end gap-3">
-                <div className="space-y-1">
-                  <StatusBadge status="COMPLETED" label="Verified & Certified" />
-                  <p className="text-[11px] font-semibold text-slate-700">Report Generated Electronically</p>
-                  <p className="text-[10px] text-slate-500 max-w-[210px] sm:ml-auto leading-tight">
-                    Scan QR code to verify specimen integrity online.
-                  </p>
-                </div>
-                {activeReportAppt.barcode && (
-                  <div className="bg-white p-1.5 border border-slate-200 rounded-lg flex flex-col items-center shrink-0">
-                    <img
-                      alt="Verification QR"
-                      crossOrigin="anonymous"
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
-                        `${window.location.origin}/verify/${activeReportAppt.barcode}`
-                      )}`}
-                      className="w-14 h-14 object-contain"
-                    />
-                    <span className="text-[8px] font-semibold text-blue-700 uppercase tracking-wider mt-1 font-mono">
-                      {activeReportAppt.barcode}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+                    <LabReportPreview
+            appointment={activeReportAppt}
+            results={reportResults}
+            showSignature={true}
+            printId="printable-report-content"
+          />
         ) : null}
       </Modal>
 
