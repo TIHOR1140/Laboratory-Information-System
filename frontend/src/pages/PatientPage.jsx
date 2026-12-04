@@ -200,11 +200,13 @@ useEffect(() => {
   const handlePrint = async () => {
     if (!activeReportAppt || loadingReport || !reportResults.length) return
 
+    const canShowSignature = activeReportAppt.status === 'COMPLETED'
+
     try {
       await printLabReport(
         activeReportAppt,
         reportResults,
-        { showSignature: true }
+        { showSignature: canShowSignature }
       )
     } catch (err) {
       console.error('PDF printing error:', err)
@@ -218,11 +220,13 @@ useEffect(() => {
 
     setDownloadingPDF(true)
 
+    const canShowSignature = activeReportAppt.status === 'COMPLETED'
+
     try {
       await generateLabReport(
         activeReportAppt,
         reportResults,
-        { showSignature: true }
+        { showSignature: canShowSignature }
       )
     } catch (err) {
       console.error('PDF generation error:', err)
@@ -748,10 +752,10 @@ disabled={loadingReport || downloadingPDF || !reportResults.length}
             <span className="text-sm font-medium">Loading certified report...</span>
           </div>
         ) : activeReportAppt ? (
-                    <LabReportPreview
+          <LabReportPreview
             appointment={activeReportAppt}
             results={reportResults}
-            showSignature={true}
+            showSignature={activeReportAppt.status === 'COMPLETED'}
             printId="printable-report-content"
           />
         ) : null}

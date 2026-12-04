@@ -1,4 +1,4 @@
-﻿
+
 import { Fragment, useEffect, useState } from 'react'
 
 function formatDate(value) {
@@ -26,30 +26,33 @@ export default function LabReportPreview({
   showSignature = false,
   printId = 'printable-report-content',
 }) {
-  const [signatureReady, setSignatureReady] = useState(false)
+  const [hasSignature, setHasSignature] = useState(false)
+  const [hasSeal, setHasSeal] = useState(false)
 
   useEffect(() => {
     let cancelled = false
 
+    if (!showSignature) {
+      return () => {
+        cancelled = true
+      }
+    }
 
-    if (showSignature) {
-      const signature = new Image()
-      const seal = new Image()
-
-      signature.src = '/lab-signature.png'
-      seal.src = '/lab-seal.png'
-
-      Promise.all([
-        signature.decode(),
-        seal.decode(),
-      ])
+    const loadAsset = (src, setter) => {
+      const img = new Image()
+      img.src = src
+      img
+        .decode()
         .then(() => {
-          if (!cancelled) setSignatureReady(true)
+          if (!cancelled) setter(true)
         })
         .catch(() => {
-          if (!cancelled) setSignatureReady(false)
+          if (!cancelled) setter(false)
         })
     }
+
+    loadAsset('/lab-signature.png', setHasSignature)
+    loadAsset('/lab-seal.png', setHasSeal)
 
     return () => {
       cancelled = true
@@ -249,44 +252,57 @@ export default function LabReportPreview({
 
             {/* Signature area */}
             <div>
-              <div className="relative w-full max-w-[240px] aspect-[80/37]">
-                {showSignature && signatureReady && (
-                  <>
-                    <img
-                      src="/lab-signature.png"
-                      alt="Medical Officer Signature"
-                      className="absolute left-0 top-[5.405%] w-full h-[81.081%] object-contain object-left-top"
-                      onError={() => setSignatureReady(false)}
-                    />
-
-                    <img
-                      src="/lab-seal.png"
-                      alt="Laboratory Seal"
-                      className="absolute left-[42.5%] top-0 w-[43.75%] h-[94.595%] object-contain object-left-top"
-                      onError={() => setSignatureReady(false)}
-                    />
-                  </>
-                )}
-              </div>
-
-              {!(showSignature && signatureReady) && (
+              {showSignature ? (
                 <>
-                  <div className="w-full max-w-[220px] border-t border-[#64748B]" />
+                  <div className="relative w-full max-w-[240px] aspect-[80/37]">
+                    {hasSignature ? (
+                      <img
+                        src="/lab-signature.png"
+                        alt="Medical Officer Signature"
+                        className="absolute left-0 top-[5.405%] w-full h-[81.081%] object-contain object-left-top"
+                        onError={() => setHasSignature(false)}
+                      />
+                    ) : (
+                      <div className="flex h-full items-end pb-2 pr-20">
+                        <div className="border-b border-[#008B8B] pb-1">
+                          <p className="font-serif text-base italic font-semibold text-[#103550]">
+                            Digitally Authorized
+                          </p>
+                          <p className="text-[10px] font-medium uppercase tracking-wider text-[#008B8B]">
+                            Electronic Verification
+                          </p>
+                        </div>
+                      </div>
+                    )}
 
+                    {hasSeal && (
+                      <img
+                        src="/lab-seal.png"
+                        alt="Laboratory Seal"
+                        className="absolute left-[36%] top-0 w-[43.75%] h-[94.595%] object-contain object-left-top"
+                        onError={() => setHasSeal(false)}
+                      />
+                    )}
+                  </div>
+
+                  <p className="mt-2 text-xs font-bold text-[#103550]">
+                    Medical Officer
+                  </p>
+                  <p className="mt-1 text-[10px] text-[#64748B]">
+                    Head of Diagnostic Pathology
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="w-full max-w-[240px] aspect-[80/37]" />
+                  <div className="w-full max-w-[220px] border-t border-[#64748B]" />
                   <p className="mt-1 text-[10px] text-[#64748B]">
                     Signature
                   </p>
+                  <p className="mt-2 text-xs font-bold text-[#103550]">
+                    Medical Officer
+                  </p>
                 </>
-              )}
-
-              <p className="mt-2 text-xs font-bold text-[#103550]">
-                Medical Officer
-              </p>
-
-              {showSignature && signatureReady && (
-                <p className="mt-1 text-[10px] text-[#64748B]">
-                  Head of Diagnostic Pathology
-                </p>
               )}
             </div>
 

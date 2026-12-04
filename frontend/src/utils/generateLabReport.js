@@ -200,12 +200,32 @@ export async function generateLabReport(
   pdf.setDrawColor(teal)
   pdf.line(14, y + 3, 196, y + 3)
 
-  if (showSignature && signature && seal) {
-    // Patient demonstration report
-    addImage(signature, 16, y + 7, 80, 30)
-    addImage(seal, 50, y + 5, 35, 35)
+  if (showSignature) {
+    // Authorized report: 80x37mm box at (16, y + 5) matching LabReportPreview (240x111px)
+    if (signature) {
+      addImage(signature, 16, y + 7, 80, 30)
+    } else {
+      pdf.setFont('times', 'italic')
+      pdf.setFontSize(12)
+      pdf.setTextColor(navy)
+      pdf.text('Digitally Authorized', 16, y + 29)
 
-    text('Medical Officer', 16, y + 43, 9)
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(6.5)
+      pdf.setTextColor(teal)
+      pdf.text('ELECTRONIC VERIFICATION', 16, y + 34)
+
+      pdf.setDrawColor(teal)
+      pdf.setLineWidth(0.3)
+      pdf.line(16, y + 36, 62, y + 36)
+    }
+
+    if (seal) {
+      // left-[36%] of 80mm = 28.8mm -> 16 + 28.8 = 44.8mm
+      addImage(seal, 44.8, y + 5, 35, 35)
+    }
+
+    text('Medical Officer', 16, y + 43, 9, navy, true)
     text('Head of Diagnostic Pathology', 16, y + 48, 8, grey)
   } else {
     // Unsigned report for manual authorization

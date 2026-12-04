@@ -235,7 +235,7 @@ function generateReportPdfBuffer(appointment, results) {
 
       const sigY = y + 7 * MM
       doc.font('Times-Italic').fontSize(13).fillColor('#1e3a8a')
-      doc.text('[Put Doctor / Officer Name Here]', margin, sigY)
+      doc.text('Digitally Authorized', margin, sigY)
 
       const lineY = sigY + 6 * MM
       doc
