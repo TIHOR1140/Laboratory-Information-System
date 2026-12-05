@@ -31,8 +31,25 @@ function formatDate(value) {
   })
 }
 
+function sanitizeWinAnsi(value) {
+  return String(value ?? 'N/A')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\u03BC/g, '\u00B5') // Greek mu -> micro sign (WinAnsi)
+    .replace(/[\u2013\u2014]/g, '-') // en/em dash -> hyphen
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2264/g, '<=')
+    .replace(/\u2265/g, '>=')
+    .replace(/[\u2070\u00B9\u00B2\u00B3\u2074-\u2079]+/g, (m) => {
+      const map = { '\u2070': '0', '\u00B9': '1', '\u00B2': '2', '\u00B3': '3', '\u2074': '4', '\u2075': '5', '\u2076': '6', '\u2077': '7', '\u2078': '8', '\u2079': '9' }
+      return '^' + [...m].map((c) => map[c] || c).join('')
+    })
+    .replace(/[^\x20-\xFF]/g, '')
+    .trim() || 'N/A'
+}
+
 function wrapText(text, font, fontSize, maxWidth) {
-  const str = String(text ?? 'N/A').replace(/\r?\n/g, ' ').trim() || 'N/A'
+  const str = sanitizeWinAnsi(text)
   const words = str.split(/\s+/)
   const lines = []
   let current = ''
@@ -139,13 +156,13 @@ async function generateReportPdfBuffer(appointment, results = [], { includeSigna
 
   // Left Metadata Column
   page.drawText('PATIENT NAME', { x: col1X, y: y - 14, size: 7.5, font: fontBold, color: GREY })
-  page.drawText(String(appointment.patient_name || 'Patient'), { x: col1X, y: y - 26, size: 10, font: fontBold, color: NAVY })
+  page.drawText(sanitizeWinAnsi(appointment.patient_name || 'Patient'), { x: col1X, y: y - 26, size: 10, font: fontBold, color: NAVY })
 
   page.drawText('APPOINTMENT', { x: col1X, y: y - 41, size: 7.5, font: fontBold, color: GREY })
-  page.drawText(formatDate(appointment.appointment_date), { x: col1X, y: y - 52, size: 8.5, font: fontRegular, color: NAVY })
+  page.drawText(sanitizeWinAnsi(formatDate(appointment.appointment_date)), { x: col1X, y: y - 52, size: 8.5, font: fontRegular, color: NAVY })
 
   page.drawText('SAMPLE BARCODE', { x: col1X, y: y - 65, size: 7.5, font: fontBold, color: GREY })
-  page.drawText(String(appointment.barcode || 'N/A'), { x: col1X, y: y - 76, size: 8.5, font: fontBold, color: NAVY })
+  page.drawText(sanitizeWinAnsi(appointment.barcode || 'N/A'), { x: col1X, y: y - 76, size: 8.5, font: fontBold, color: NAVY })
 
   // Right Metadata Column
   const reportCode = String(appointment.id || '').slice(0, 8).toUpperCase() || 'N/A'
@@ -153,10 +170,10 @@ async function generateReportPdfBuffer(appointment, results = [], { includeSigna
   page.drawText(reportCode, { x: col2X, y: y - 26, size: 10, font: fontBold, color: NAVY })
 
   page.drawText('STATUS', { x: col2X, y: y - 41, size: 7.5, font: fontBold, color: GREY })
-  page.drawText(String(appointment.status || 'COMPLETED').toUpperCase(), { x: col2X, y: y - 52, size: 9, font: fontBold, color: TEAL })
+  page.drawText(sanitizeWinAnsi(String(appointment.status || 'COMPLETED').toUpperCase()), { x: col2X, y: y - 52, size: 9, font: fontBold, color: TEAL })
 
   page.drawText('COMPLETED ON', { x: col2X, y: y - 65, size: 7.5, font: fontBold, color: GREY })
-  page.drawText(formatDate(appointment.updated_at), { x: col2X, y: y - 76, size: 8.5, font: fontRegular, color: NAVY })
+  page.drawText(sanitizeWinAnsi(formatDate(appointment.updated_at)), { x: col2X, y: y - 76, size: 8.5, font: fontRegular, color: NAVY })
 
   y = metaBottomY - 20
 
@@ -236,7 +253,7 @@ async function generateReportPdfBuffer(appointment, results = [], { includeSigna
       })
 
       const codePart = res.test_code ? ` (${String(res.test_code).toUpperCase()})` : ''
-      page.drawText(`${res.test_name || 'Test Panel'}${codePart}`, {
+      page.drawText(sanitizeWinAnsi(`${res.test_name || 'Test Panel'}${codePart}`), {
         x: marginX + 10,
         y: groupBottom + 6.5,
         size: 8.5,

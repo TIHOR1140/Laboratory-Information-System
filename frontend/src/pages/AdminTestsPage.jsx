@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import ReactDOM from 'react-dom'
 import { ClipboardPlus, LoaderCircle, Trash2, Edit, Search, Plus, ArrowUp, ArrowDown, ListFilter, ChevronDown, X } from 'lucide-react'
 import { api } from '../lib/api.js'
+import { parseDashRange } from '../lib/referenceRange.js'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { AlertBanner } from '../components/ui/AlertBanner.jsx'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx'
@@ -52,7 +53,7 @@ export function AdminTestsPage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
   const [form, setForm] = useState({ name: '', code: '', category: 'Biochemistry', price: '', prerequisites: '' })
   const [parameters, setParameters] = useState([
-    { name: '', unit: '', reference_range: '' }
+    { name: '', unit: '', male_reference_range: '', female_reference_range: '' }
   ])
 
   const loadTests = async () => {
@@ -109,7 +110,7 @@ export function AdminTestsPage() {
   }
 
   const handleAddParameterRow = () => {
-    setParameters((prev) => [...prev, { name: '', unit: '', reference_range: '' }])
+    setParameters((prev) => [...prev, { name: '', unit: '', male_reference_range: '', female_reference_range: '' }])
   }
 
   const handleParameterChange = (index, field, value) => {
@@ -144,7 +145,7 @@ export function AdminTestsPage() {
   const resetForm = () => {
     setEditId(null)
     setForm({ name: '', code: '', category: 'Biochemistry', price: '', prerequisites: '' })
-    setParameters([{ name: '', unit: '', reference_range: '' }])
+    setParameters([{ name: '', unit: '', male_reference_range: '', female_reference_range: '' }])
   }
 
   const handleSubmit = async (event) => {
@@ -154,11 +155,25 @@ export function AdminTestsPage() {
     setMessage('')
 
     // Validate parameters
-    const invalidParam = parameters.find(p => !p.name.trim())
-    if (invalidParam) {
-      setError('All parameter rows must have a valid Parameter Name.')
-      setSaving(false)
-      return
+    for (let i = 0; i < parameters.length; i++) {
+      const p = parameters[i]
+      if (!p.name.trim()) {
+        setError(`Parameter #${i + 1} must have a valid Parameter Name.`)
+        setSaving(false)
+        return
+      }
+      const maleParsed = parseDashRange(p.male_reference_range)
+      if (!maleParsed) {
+        setError(`Parameter #${i + 1} (${p.name.trim()}): Male reference range is required and must use "-" (e.g. 13.0 - 17.5) with min <= max.`)
+        setSaving(false)
+        return
+      }
+      const femaleParsed = parseDashRange(p.female_reference_range)
+      if (!femaleParsed) {
+        setError(`Parameter #${i + 1} (${p.name.trim()}): Female reference range is required and must use "-" (e.g. 12.0 - 15.5) with min <= max.`)
+        setSaving(false)
+        return
+      }
     }
 
     const payload = {
@@ -166,6 +181,8 @@ export function AdminTestsPage() {
       price: parseFloat(form.price) || 0,
       parameters: parameters.map((p, idx) => ({
         ...p,
+        male_reference_range: parseDashRange(p.male_reference_range).normalized,
+        female_reference_range: parseDashRange(p.female_reference_range).normalized,
         display_order: idx + 1
       }))
     }
@@ -203,12 +220,18 @@ export function AdminTestsPage() {
           id: p.id,
           name: p.name,
           unit: p.unit || '',
-          reference_range: p.reference_range || ''
+          male_reference_range: p.male_reference_range || p.reference_range || '',
+          female_reference_range: p.female_reference_range || p.reference_range || '',
         }))
       )
     } else {
       setParameters([
-        { name: test.name, unit: test.unit || '', reference_range: test.reference_range || '' }
+        {
+          name: test.name,
+          unit: test.unit || '',
+          male_reference_range: test.reference_range || '',
+          female_reference_range: test.reference_range || '',
+        }
       ])
     }
   }
@@ -389,7 +412,7 @@ export function AdminTestsPage() {
                     </div>
                   </div>
 
-                  <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     <input
                       type="text"
                       required
@@ -402,14 +425,38 @@ export function AdminTestsPage() {
                       value={param.unit}
                       onChange={(val) => handleParameterChange(index, 'unit', val)}
                     />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ref (e.g. 13.0 - 17.5)"
-                      value={param.reference_range}
-                      onChange={(e) => handleParameterChange(index, 'reference_range', e.target.value)}
-                      className="w-full min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-blue-500 transition"
-                    />
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="block space-y-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Male Ref Range *
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        pattern="^\s*\d+(\.\d+)?\s*-\s*\d+(\.\d+)?\s*$"
+                        title='Enter two numbers separated by "-" (e.g. 13.5 - 17.5)'
+                        placeholder="Male (e.g. 13.5 - 17.5)"
+                        value={param.male_reference_range}
+                        onChange={(e) => handleParameterChange(index, 'male_reference_range', e.target.value)}
+                        className="w-full min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-blue-500 transition"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Female Ref Range *
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        pattern="^\s*\d+(\.\d+)?\s*-\s*\d+(\.\d+)?\s*$"
+                        title='Enter two numbers separated by "-" (e.g. 12.0 - 15.5)'
+                        placeholder="Female (e.g. 12.0 - 15.5)"
+                        value={param.female_reference_range}
+                        onChange={(e) => handleParameterChange(index, 'female_reference_range', e.target.value)}
+                        className="w-full min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-blue-500 transition"
+                      />
+                    </label>
                   </div>
                 </div>
               ))}
@@ -597,7 +644,8 @@ export function AdminTestsPage() {
                               <thead>
                                 <tr className="border-b border-slate-200 dark:border-slate-700 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                   <th className="px-3 py-2">Parameter</th>
-                                  <th className="px-3 py-2">Reference Range</th>
+                                  <th className="px-3 py-2">Male Range</th>
+                                  <th className="px-3 py-2">Female Range</th>
                                   <th className="px-3 py-2 text-right">Unit</th>
                                 </tr>
                               </thead>
@@ -608,7 +656,10 @@ export function AdminTestsPage() {
                                       {p.name}
                                     </td>
                                     <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
-                                      {p.reference_range || '—'}
+                                      {p.male_reference_range || p.reference_range || '—'}
+                                    </td>
+                                    <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
+                                      {p.female_reference_range || p.reference_range || '—'}
                                     </td>
                                     <td className="px-3 py-2 text-right font-mono text-[11px] text-slate-500 dark:text-slate-400">
                                       {p.unit || '—'}

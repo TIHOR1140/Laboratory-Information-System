@@ -48,3 +48,32 @@ export function checkIsNormal(valueStr, referenceRangeStr) {
 
   return true
 }
+
+/**
+ * Validates and parses a dash-separated numeric reference range (e.g. "13.0 - 17.5" or "13.0-17.5").
+ * Returns { min, max, normalized } if valid, or null if invalid.
+ */
+export function parseDashRange(rangeStr) {
+  if (typeof rangeStr !== 'string') return null
+  const match = rangeStr.trim().match(/^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/)
+  if (!match) return null
+  const min = parseFloat(match[1])
+  const max = parseFloat(match[2])
+  if (isNaN(min) || isNaN(max) || min > max) return null
+  return {
+    min,
+    max,
+    normalized: `${match[1]} - ${match[2]}`,
+  }
+}
+
+/**
+ * Resolves the appropriate reference range string for a parameter given the patient's gender.
+ */
+export function resolveGenderReferenceRange(param, gender) {
+  if (!param) return ''
+  const g = String(gender || '').trim().toLowerCase()
+  if (g === 'male' && param.male_reference_range) return param.male_reference_range
+  if (g === 'female' && param.female_reference_range) return param.female_reference_range
+  return param.reference_range || param.male_reference_range || param.female_reference_range || ''
+}

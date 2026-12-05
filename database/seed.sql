@@ -97,32 +97,70 @@ VALUES
   )
 ON CONFLICT DO NOTHING;
 
--- 3. Insert Laboratory Tests Catalog
+-- 3. Insert Laboratory Tests Catalog (10 Common Tests)
 INSERT INTO tests (id, name, code, category, price, reference_range, unit, prerequisites)
 VALUES
-  ('c1111111-1111-1111-1111-111111111111', 'Complete Blood Count (CBC)', 'TEST-CBC-01', 'Hematology', 45.00, 'Multi-Parameter Panel', 'Panel', 'No fasting required. Eat normally and stay well hydrated before sample collection.'),
-  ('c2222222-2222-2222-2222-222222222222', 'Fasting Blood Sugar (FBS)', 'TEST-FBS-02', 'Biochemistry', 20.00, '70 - 99', 'mg/dL', 'Requires 8-10 hours of overnight fasting (only plain water permitted). Book a morning slot and avoid strenuous exercise before the test.'),
-  ('c3333333-3333-3333-3333-333333333333', 'Lipid Profile Panel', 'TEST-LIPID-03', 'Biochemistry', 65.00, 'Multi-Parameter Panel', 'Panel', 'Requires 10-12 hours of strict fasting (only plain water permitted). Avoid alcohol and high-fat meals for 24 hours prior. Book a morning slot.'),
-  ('c4444444-4444-4444-4444-444444444444', 'Thyroid Stimulating Hormone (TSH)', 'TEST-TSH-04', 'Endocrinology', 50.00, '0.4 - 4.0', 'mIU/L', 'No strict fasting required. Early morning collection is recommended. If taking thyroid medication, take it after the blood draw unless advised otherwise.')
+  ('c1111111-1111-1111-1111-111111111111', 'Complete Blood Count (CBC)', 'TEST-CBC-01', 'Hematology', 1200.00, 'Multi-Parameter Panel', 'Panel', 'No fasting required. Stay well hydrated before sample collection.'),
+  ('c2222222-2222-2222-2222-222222222222', 'Fasting Blood Sugar (FBS)', 'TEST-FBS-02', 'Biochemistry', 600.00, '70 - 99', 'mg/dL', 'Requires 8-10 hours of overnight fasting (plain water permitted).'),
+  ('c3333333-3333-3333-3333-333333333333', 'Lipid Profile Panel', 'TEST-LIPID-03', 'Biochemistry', 2200.00, 'Multi-Parameter Panel', 'Panel', 'Requires 10-12 hours of strict fasting (plain water permitted). Avoid alcohol for 24 hours prior.'),
+  ('c4444444-4444-4444-4444-444444444444', 'Thyroid Stimulating Hormone (TSH)', 'TEST-TSH-04', 'Endocrinology', 1800.00, '0.4 - 4.0', 'mIU/L', 'Early morning collection recommended. Take thyroid medication after blood draw unless advised otherwise.'),
+  ('c5555555-5555-5555-5555-555555555555', 'Liver Function Test (LFT)', 'TEST-LFT-05', 'Biochemistry', 2500.00, 'Multi-Parameter Panel', 'Panel', 'Avoid alcohol and heavy fatty meals for 24 hours prior to testing.'),
+  ('c6666666-6666-6666-6666-666666666666', 'Renal Function Test (RFT)', 'TEST-RFT-06', 'Biochemistry', 2100.00, 'Multi-Parameter Panel', 'Panel', 'Stay well hydrated. Inform the lab if taking diuretics or creatinine supplements.'),
+  ('c7777777-7777-7777-7777-777777777777', 'Glycated Hemoglobin (HbA1c)', 'TEST-HBA1C-07', 'Biochemistry', 2000.00, '4.0 - 5.6', '%', 'No fasting required. Can be taken at any time of day.'),
+  ('c8888888-8888-8888-8888-888888888888', 'Serum Iron & Ferritin Profile', 'TEST-IRON-08', 'Hematology', 3200.00, 'Multi-Parameter Panel', 'Panel', 'Morning fasting sample preferred. Avoid iron supplements for 24 hours before collection.'),
+  ('c9999999-9999-9999-9999-999999999999', 'Erythrocyte Sedimentation Rate (ESR)', 'TEST-ESR-09', 'Hematology', 550.00, 'M: 0 - 15 | F: 0 - 20', 'mm/h', 'No fasting required.'),
+  ('caaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'C-Reactive Protein (CRP)', 'TEST-CRP-10', 'Immunology', 1500.00, '0 - 10', 'mg/L', 'No fasting required.')
 ON CONFLICT (code) DO UPDATE SET
   prerequisites = CASE
     WHEN COALESCE(TRIM(tests.prerequisites), '') = '' THEN EXCLUDED.prerequisites
     ELSE tests.prerequisites
   END;
 
--- 3b. Insert Test Parameters
-INSERT INTO test_parameters (id, test_id, name, unit, reference_range, display_order)
-VALUES
-  ('10000000-0000-0000-0000-000000000001', 'c1111111-1111-1111-1111-111111111111', 'Hemoglobin', 'g/dL', '13.0 - 17.5', 1),
-  ('10000000-0000-0000-0000-000000000002', 'c1111111-1111-1111-1111-111111111111', 'White Blood Cells (WBC)', 'x10^3/uL', '4.5 - 11.0', 2),
-  ('10000000-0000-0000-0000-000000000003', 'c1111111-1111-1111-1111-111111111111', 'Platelet Count', 'x10^3/uL', '150 - 450', 3),
-  ('10000000-0000-0000-0000-000000000004', 'c1111111-1111-1111-1111-111111111111', 'Red Blood Cells (RBC)', 'x10^6/uL', '4.3 - 5.9', 4),
-  ('20000000-0000-0000-0000-000000000001', 'c2222222-2222-2222-2222-222222222222', 'Fasting Blood Glucose', 'mg/dL', '70 - 99', 1),
-  ('30000000-0000-0000-0000-000000000001', 'c3333333-3333-3333-3333-333333333333', 'Total Cholesterol', 'mg/dL', '< 200', 1),
-  ('30000000-0000-0000-0000-000000000002', 'c3333333-3333-3333-3333-333333333333', 'HDL Cholesterol', 'mg/dL', '> 40', 2),
-  ('30000000-0000-0000-0000-000000000003', 'c3333333-3333-3333-3333-333333333333', 'LDL Cholesterol', 'mg/dL', '< 100', 3),
-  ('30000000-0000-0000-0000-000000000004', 'c3333333-3333-3333-3333-333333333333', 'Triglycerides', 'mg/dL', '< 150', 4),
-  ('40000000-0000-0000-0000-000000000001', 'c4444444-4444-4444-4444-444444444444', 'Thyroid Stimulating Hormone (TSH)', 'mIU/L', '0.4 - 4.0', 1)
+-- 3b. Insert Test Parameters with Gender-Specific Reference Ranges (idempotent by test code + parameter name)
+INSERT INTO test_parameters (id, test_id, name, unit, reference_range, male_reference_range, female_reference_range, display_order)
+SELECT
+  v.id::uuid,
+  t.id,
+  v.name,
+  v.unit,
+  v.reference_range,
+  v.male_reference_range,
+  v.female_reference_range,
+  v.display_order
+FROM (
+  VALUES
+    ('10000000-0000-0000-0000-000000000001', 'TEST-CBC-01', 'Hemoglobin', 'g/dL', 'M: 13.5 - 17.5 | F: 12.0 - 15.5', '13.5 - 17.5', '12.0 - 15.5', 1),
+    ('10000000-0000-0000-0000-000000000002', 'TEST-CBC-01', 'White Blood Cells (WBC)', '×10³/µL', '4.5 - 11.0', '4.5 - 11.0', '4.5 - 11.0', 2),
+    ('10000000-0000-0000-0000-000000000003', 'TEST-CBC-01', 'Platelet Count', '×10³/µL', '150 - 450', '150 - 450', '150 - 450', 3),
+    ('10000000-0000-0000-0000-000000000004', 'TEST-CBC-01', 'Red Blood Cells (RBC)', '×10⁶/µL', 'M: 4.5 - 5.9 | F: 4.1 - 5.1', '4.5 - 5.9', '4.1 - 5.1', 4),
+    ('10000000-0000-0000-0000-000000000005', 'TEST-CBC-01', 'Hematocrit (PCV)', '%', 'M: 41.0 - 50.0 | F: 36.0 - 44.0', '41.0 - 50.0', '36.0 - 44.0', 5),
+    ('20000000-0000-0000-0000-000000000001', 'TEST-FBS-02', 'Fasting Blood Glucose', 'mg/dL', '70 - 99', '70 - 99', '70 - 99', 1),
+    ('30000000-0000-0000-0000-000000000001', 'TEST-LIPID-03', 'Total Cholesterol', 'mg/dL', '125 - 200', '125 - 200', '125 - 200', 1),
+    ('30000000-0000-0000-0000-000000000002', 'TEST-LIPID-03', 'HDL Cholesterol', 'mg/dL', 'M: 40 - 60 | F: 50 - 60', '40 - 60', '50 - 60', 2),
+    ('30000000-0000-0000-0000-000000000003', 'TEST-LIPID-03', 'LDL Cholesterol', 'mg/dL', '0 - 100', '0 - 100', '0 - 100', 3),
+    ('30000000-0000-0000-0000-000000000004', 'TEST-LIPID-03', 'Triglycerides', 'mg/dL', '0 - 150', '0 - 150', '0 - 150', 4),
+    ('40000000-0000-0000-0000-000000000001', 'TEST-TSH-04', 'TSH', 'mIU/L', '0.4 - 4.0', '0.4 - 4.0', '0.4 - 4.0', 1),
+    ('50000000-0000-0000-0000-000000000001', 'TEST-LFT-05', 'Total Bilirubin', 'mg/dL', '0.1 - 1.2', '0.1 - 1.2', '0.1 - 1.2', 1),
+    ('50000000-0000-0000-0000-000000000002', 'TEST-LFT-05', 'ALT (SGPT)', 'U/L', 'M: 10 - 40 | F: 7 - 35', '10 - 40', '7 - 35', 2),
+    ('50000000-0000-0000-0000-000000000003', 'TEST-LFT-05', 'AST (SGOT)', 'U/L', 'M: 10 - 40 | F: 9 - 32', '10 - 40', '9 - 32', 3),
+    ('50000000-0000-0000-0000-000000000004', 'TEST-LFT-05', 'Alkaline Phosphatase (ALP)', 'U/L', '44 - 147', '44 - 147', '44 - 147', 4),
+    ('50000000-0000-0000-0000-000000000005', 'TEST-LFT-05', 'Serum Albumin', 'g/dL', '3.5 - 5.0', '3.5 - 5.0', '3.5 - 5.0', 5),
+    ('60000000-0000-0000-0000-000000000001', 'TEST-RFT-06', 'Serum Creatinine', 'mg/dL', 'M: 0.74 - 1.35 | F: 0.59 - 1.04', '0.74 - 1.35', '0.59 - 1.04', 1),
+    ('60000000-0000-0000-0000-000000000002', 'TEST-RFT-06', 'Blood Urea Nitrogen (BUN)', 'mg/dL', '6 - 20', '6 - 20', '6 - 20', 2),
+    ('60000000-0000-0000-0000-000000000003', 'TEST-RFT-06', 'Serum Uric Acid', 'mg/dL', 'M: 3.4 - 7.0 | F: 2.4 - 6.0', '3.4 - 7.0', '2.4 - 6.0', 3),
+    ('60000000-0000-0000-0000-000000000004', 'TEST-RFT-06', 'Serum Sodium', 'mEq/L', '136 - 145', '136 - 145', '136 - 145', 4),
+    ('60000000-0000-0000-0000-000000000005', 'TEST-RFT-06', 'Serum Potassium', 'mEq/L', '3.5 - 5.1', '3.5 - 5.1', '3.5 - 5.1', 5),
+    ('70000000-0000-0000-0000-000000000001', 'TEST-HBA1C-07', 'HbA1c', '%', '4.0 - 5.6', '4.0 - 5.6', '4.0 - 5.6', 1),
+    ('80000000-0000-0000-0000-000000000001', 'TEST-IRON-08', 'Serum Iron', 'µg/dL', 'M: 65 - 176 | F: 50 - 170', '65 - 176', '50 - 170', 1),
+    ('80000000-0000-0000-0000-000000000002', 'TEST-IRON-08', 'Serum Ferritin', 'ng/mL', 'M: 24 - 336 | F: 11 - 307', '24 - 336', '11 - 307', 2),
+    ('80000000-0000-0000-0000-000000000003', 'TEST-IRON-08', 'Total Iron Binding Capacity (TIBC)', 'µg/dL', '240 - 450', '240 - 450', '240 - 450', 3),
+    ('90000000-0000-0000-0000-000000000001', 'TEST-ESR-09', 'ESR (1st Hour)', 'mm/h', 'M: 0 - 15 | F: 0 - 20', '0 - 15', '0 - 20', 1),
+    ('a0000000-0000-0000-0000-000000000001', 'TEST-CRP-10', 'C-Reactive Protein', 'mg/L', '0 - 10', '0 - 10', '0 - 10', 1)
+) AS v(id, test_code, name, unit, reference_range, male_reference_range, female_reference_range, display_order)
+JOIN tests t ON t.code = v.test_code
+WHERE NOT EXISTS (
+  SELECT 1 FROM test_parameters tp WHERE tp.test_id = t.id AND tp.name = v.name
+)
 ON CONFLICT DO NOTHING;
 
 -- 4. Insert Appointments
@@ -173,35 +211,53 @@ ON CONFLICT (barcode) DO NOTHING;
 
 -- 6. Insert Test Results (Manual Entry from Semi-Automatic Equipment)
 INSERT INTO test_results (id, appointment_id, sample_id, test_id, parameter_id, result_value, unit, reference_range, equipment_name, is_normal, remarks, entered_by)
-VALUES
-  (
-    'f1111111-1111-1111-1111-111111111111',
-    'b1111111-1111-1111-1111-111111111111',
-    'e1111111-1111-1111-1111-111111111111',
-    'c1111111-1111-1111-1111-111111111111',
-    '10000000-0000-0000-0000-000000000002',
-    '6.8',
-    'x10^3/uL',
-    '4.5 - 11.0',
-    'Sysmex XP-300 Automated Analyzer',
-    TRUE,
-    'WBC count within normal limits.',
-    '33333333-3333-3333-3333-333333333333'
-  ),
-  (
-    'f2222222-2222-2222-2222-222222222222',
-    'b1111111-1111-1111-1111-111111111111',
-    'e1111111-1111-1111-1111-111111111111',
-    'c2222222-2222-2222-2222-222222222222',
-    '20000000-0000-0000-0000-000000000001',
-    '92',
-    'mg/dL',
-    '70 - 99',
-    'Mindray BS-240 Chemistry Analyzer',
-    TRUE,
-    'Fasting blood glucose normal.',
-    '33333333-3333-3333-3333-333333333333'
-  )
+SELECT
+  v.id::uuid,
+  v.appointment_id::uuid,
+  v.sample_id::uuid,
+  t.id,
+  tp.id,
+  v.result_value,
+  v.unit,
+  v.reference_range,
+  v.equipment_name,
+  v.is_normal,
+  v.remarks,
+  v.entered_by::uuid
+FROM (
+  VALUES
+    (
+      'f1111111-1111-1111-1111-111111111111',
+      'b1111111-1111-1111-1111-111111111111',
+      'e1111111-1111-1111-1111-111111111111',
+      'TEST-CBC-01',
+      'White Blood Cells (WBC)',
+      '6.8',
+      '×10³/µL',
+      '4.5 - 11.0',
+      'Sysmex XP-300 Automated Analyzer',
+      TRUE,
+      'WBC count within normal limits.',
+      '33333333-3333-3333-3333-333333333333'
+    ),
+    (
+      'f2222222-2222-2222-2222-222222222222',
+      'b1111111-1111-1111-1111-111111111111',
+      'e1111111-1111-1111-1111-111111111111',
+      'TEST-FBS-02',
+      'Fasting Blood Glucose',
+      '92',
+      'mg/dL',
+      '70 - 99',
+      'Mindray BS-240 Chemistry Analyzer',
+      TRUE,
+      'Fasting blood glucose normal.',
+      '33333333-3333-3333-3333-333333333333'
+    )
+) AS v(id, appointment_id, sample_id, test_code, param_name, result_value, unit, reference_range, equipment_name, is_normal, remarks, entered_by)
+JOIN tests t ON t.code = v.test_code
+JOIN test_parameters tp ON tp.test_id = t.id AND tp.name = v.param_name
+WHERE EXISTS (SELECT 1 FROM appointments a WHERE a.id = v.appointment_id::uuid)
 ON CONFLICT DO NOTHING;
 
 -- 7. Insert Automated PDF Reports Status Tracking

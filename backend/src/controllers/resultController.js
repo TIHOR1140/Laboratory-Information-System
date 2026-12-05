@@ -2,7 +2,7 @@ const pool = require('../config/db')
 const HttpError = require('../utils/httpError')
 const { logAudit } = require('../services/auditService')
 const { sendResultReadySms } = require('../services/smsService')
-const { checkIsNormal } = require('../utils/referenceRange')
+const { checkIsNormal, resolveGenderReferenceRange } = require('../utils/referenceRange')
 const { sendReportReadyEmail } = require('../services/emailService')
 const { generateReportPdfBuffer } = require('../utils/reportPdfGenerator')
 
@@ -29,10 +29,22 @@ async function dispatchReportReadyEmail(appointmentId) {
              t.code as test_code,
              COALESCE(tp.name, t.name) as parameter_name,
              COALESCE(tr.unit, tp.unit, t.unit) as unit,
-             COALESCE(tr.reference_range, tp.reference_range, t.reference_range) as reference_range
+             COALESCE(
+               NULLIF(tr.reference_range, ''),
+               CASE
+                 WHEN LOWER(COALESCE(p.gender, up.gender)) = 'male' THEN tp.male_reference_range
+                 WHEN LOWER(COALESCE(p.gender, up.gender)) = 'female' THEN tp.female_reference_range
+                 ELSE NULL
+               END,
+               tp.reference_range,
+               t.reference_range
+             ) as reference_range
       FROM test_results tr
+      JOIN appointments a ON tr.appointment_id = a.id
       JOIN tests t ON tr.test_id = t.id
       LEFT JOIN test_parameters tp ON tr.parameter_id = tp.id
+      LEFT JOIN patients p ON a.patient_id = p.user_id
+      LEFT JOIN user_profiles up ON a.patient_id = up.user_id
       WHERE tr.appointment_id = $1
       ORDER BY t.name, tp.display_order ASC, tr.entered_at ASC
     `,
@@ -70,10 +82,22 @@ async function getResultsByAppointment(req, res) {
              t.code as test_code, 
              COALESCE(tp.name, t.name) as parameter_name,
              COALESCE(tr.unit, tp.unit, t.unit) as unit,
-             COALESCE(tr.reference_range, tp.reference_range, t.reference_range) as reference_range
+             COALESCE(
+               NULLIF(tr.reference_range, ''),
+               CASE
+                 WHEN LOWER(COALESCE(p.gender, up.gender)) = 'male' THEN tp.male_reference_range
+                 WHEN LOWER(COALESCE(p.gender, up.gender)) = 'female' THEN tp.female_reference_range
+                 ELSE NULL
+               END,
+               tp.reference_range,
+               t.reference_range
+             ) as reference_range
       FROM test_results tr
+      JOIN appointments a ON tr.appointment_id = a.id
       JOIN tests t ON tr.test_id = t.id
       LEFT JOIN test_parameters tp ON tr.parameter_id = tp.id
+      LEFT JOIN patients p ON a.patient_id = p.user_id
+      LEFT JOIN user_profiles up ON a.patient_id = up.user_id
       WHERE tr.appointment_id = $1
       ORDER BY t.name, tp.display_order ASC, tr.entered_at ASC
     `,
@@ -115,10 +139,22 @@ async function downloadReportPdf(req, res) {
              t.code as test_code,
              COALESCE(tp.name, t.name) as parameter_name,
              COALESCE(tr.unit, tp.unit, t.unit) as unit,
-             COALESCE(tr.reference_range, tp.reference_range, t.reference_range) as reference_range
+             COALESCE(
+               NULLIF(tr.reference_range, ''),
+               CASE
+                 WHEN LOWER(COALESCE(p.gender, up.gender)) = 'male' THEN tp.male_reference_range
+                 WHEN LOWER(COALESCE(p.gender, up.gender)) = 'female' THEN tp.female_reference_range
+                 ELSE NULL
+               END,
+               tp.reference_range,
+               t.reference_range
+             ) as reference_range
       FROM test_results tr
+      JOIN appointments a ON tr.appointment_id = a.id
       JOIN tests t ON tr.test_id = t.id
       LEFT JOIN test_parameters tp ON tr.parameter_id = tp.id
+      LEFT JOIN patients p ON a.patient_id = p.user_id
+      LEFT JOIN user_profiles up ON a.patient_id = up.user_id
       WHERE tr.appointment_id = $1
       ORDER BY t.name, tp.display_order ASC, tr.entered_at ASC
     `,
@@ -157,11 +193,21 @@ async function submitResults(req, res) {
   try {
     await client.query('BEGIN')
 
-    // Verify appointment exists
-    const apptResult = await client.query('SELECT status FROM appointments WHERE id = $1', [appointmentId])
+    // Verify appointment exists and fetch patient gender
+    const apptResult = await client.query(
+      `
+        SELECT a.status, COALESCE(p.gender, up.gender) as patient_gender
+        FROM appointments a
+        LEFT JOIN patients p ON a.patient_id = p.user_id
+        LEFT JOIN user_profiles up ON a.patient_id = up.user_id
+        WHERE a.id = $1
+      `,
+      [appointmentId]
+    )
     if (apptResult.rows.length === 0) {
       throw new HttpError(404, 'Appointment not found.')
     }
+    const patientGender = apptResult.rows[0].patient_gender
 
     // Insert/upsert each result
     for (const r of results) {
@@ -170,26 +216,28 @@ async function submitResults(req, res) {
         throw new HttpError(400, 'Each result must include testId and resultValue.')
       }
 
-      // Fetch unit & reference_range from parameter if available, else test
+      // Fetch unit & gender-specific reference_range from parameter if available, else test
       let unit = r.unit || null
-      let referenceRange = r.referenceRange || null
+      let referenceRange = null
 
-      if (!unit || !referenceRange) {
-        if (parameterId) {
-          const paramRes = await client.query('SELECT unit, reference_range FROM test_parameters WHERE id = $1', [parameterId])
-          if (paramRes.rows.length > 0) {
-            unit = unit || paramRes.rows[0].unit
-            referenceRange = referenceRange || paramRes.rows[0].reference_range
-          }
-        }
-        if (!unit || !referenceRange) {
-          const testRes = await client.query('SELECT unit, reference_range FROM tests WHERE id = $1', [testId])
-          if (testRes.rows.length > 0) {
-            unit = unit || testRes.rows[0].unit
-            referenceRange = referenceRange || testRes.rows[0].reference_range
-          }
+      if (parameterId) {
+        const paramRes = await client.query(
+          'SELECT unit, reference_range, male_reference_range, female_reference_range FROM test_parameters WHERE id = $1',
+          [parameterId]
+        )
+        if (paramRes.rows.length > 0) {
+          unit = unit || paramRes.rows[0].unit
+          referenceRange = resolveGenderReferenceRange(paramRes.rows[0], patientGender)
         }
       }
+      if (!unit || !referenceRange) {
+        const testRes = await client.query('SELECT unit, reference_range FROM tests WHERE id = $1', [testId])
+        if (testRes.rows.length > 0) {
+          unit = unit || testRes.rows[0].unit
+          referenceRange = referenceRange || testRes.rows[0].reference_range
+        }
+      }
+      referenceRange = referenceRange || r.referenceRange || null
 
       const finalIsNormal = (isNormal !== undefined && isNormal !== null)
         ? Boolean(isNormal)

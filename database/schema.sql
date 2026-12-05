@@ -105,10 +105,16 @@ CREATE TABLE IF NOT EXISTS test_parameters (
   name VARCHAR(255) NOT NULL,
   unit VARCHAR(50) NOT NULL,
   reference_range VARCHAR(255) NOT NULL,
+  male_reference_range VARCHAR(255),
+  female_reference_range VARCHAR(255),
   display_order INT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE test_parameters
+ADD COLUMN IF NOT EXISTS male_reference_range VARCHAR(255),
+ADD COLUMN IF NOT EXISTS female_reference_range VARCHAR(255);
 
 -- 6. Appointment Tests Link Table
 CREATE TABLE IF NOT EXISTS appointment_tests (

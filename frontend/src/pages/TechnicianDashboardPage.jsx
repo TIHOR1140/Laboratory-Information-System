@@ -13,7 +13,7 @@ import {
   FileCheck,
 } from 'lucide-react'
 import { api } from '../lib/api.js'
-import { checkIsNormal } from '../lib/referenceRange.js'
+import { checkIsNormal, resolveGenderReferenceRange } from '../lib/referenceRange.js'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { AlertBanner } from '../components/ui/AlertBanner.jsx'
 import { StatusBadge } from '../components/ui/StatusBadge.jsx'
@@ -115,7 +115,8 @@ export function TechnicianDashboardPage() {
       return
     }
 
-    // Initialize resultsForm with empty values for each parameter
+    // Initialize resultsForm with empty values for each parameter using gender-matched reference range
+    const patientGender = matchedAppt.patient_gender
     const initialForm = {}
     matchedAppt.tests?.forEach(t => {
       if (Array.isArray(t.parameters) && t.parameters.length > 0) {
@@ -126,7 +127,7 @@ export function TechnicianDashboardPage() {
             parameterId: p.id,
             paramName: p.name,
             unit: p.unit,
-            referenceRange: p.reference_range,
+            referenceRange: resolveGenderReferenceRange(p, patientGender),
             value: '',
             isNormal: true
           }
@@ -138,7 +139,7 @@ export function TechnicianDashboardPage() {
           parameterId: null,
           paramName: t.name,
           unit: t.unit,
-          referenceRange: t.reference_range,
+          referenceRange: resolveGenderReferenceRange(t, patientGender),
           value: '',
           isNormal: true
         }
@@ -373,7 +374,10 @@ export function TechnicianDashboardPage() {
 
               {/* Patient Details */}
               <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1 text-slate-600 dark:text-slate-300">
-                <p>Patient Name: <span className="font-bold text-slate-900 dark:text-slate-100">{activeSession.appointment.patient_name}</span></p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p>Patient Name: <span className="font-bold text-slate-900 dark:text-slate-100">{activeSession.appointment.patient_name}</span></p>
+                  <p>Gender: <span className="font-bold text-blue-700 dark:text-blue-300">{activeSession.appointment.patient_gender || 'Not specified'}</span></p>
+                </div>
                 <p>Sample Barcode: <span className="font-bold text-slate-900 dark:text-slate-100">{activeSession.sample.barcode}</span></p>
                 <p>Diagnostics Reason: <span className="font-bold text-slate-800 dark:text-slate-200">{activeSession.appointment.reason}</span></p>
               </div>

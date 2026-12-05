@@ -83,12 +83,21 @@ async function run() {
         name VARCHAR(255) NOT NULL,
         unit VARCHAR(50) NOT NULL,
         reference_range VARCHAR(255) NOT NULL,
+        male_reference_range VARCHAR(255),
+        female_reference_range VARCHAR(255),
         display_order INT NOT NULL DEFAULT 0,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE test_parameters
+        ADD COLUMN IF NOT EXISTS male_reference_range VARCHAR(255),
+        ADD COLUMN IF NOT EXISTS female_reference_range VARCHAR(255);
+      UPDATE test_parameters
+        SET male_reference_range = COALESCE(male_reference_range, reference_range),
+            female_reference_range = COALESCE(female_reference_range, reference_range)
+        WHERE male_reference_range IS NULL OR female_reference_range IS NULL;
     `)
-    console.log('✔ Table "test_parameters" verified/created.')
+    console.log('✔ Table "test_parameters" and gender-specific range columns verified/created.')
 
     await client.query(`
       CREATE TABLE IF NOT EXISTS pending_registrations (

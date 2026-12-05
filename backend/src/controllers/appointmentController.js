@@ -9,6 +9,7 @@ async function getPatientAppointments(req, res) {
   const result = await pool.query(
     `
       SELECT a.*, p.patient_code, u.name as patient_name,
+        COALESCE(p.gender, up.gender) as patient_gender,
         COALESCE(
           json_agg(
             json_build_object(
@@ -26,7 +27,9 @@ async function getPatientAppointments(req, res) {
                       'id', tp.id, 
                       'name', tp.name, 
                       'unit', tp.unit, 
-                      'reference_range', tp.reference_range, 
+                      'reference_range', tp.reference_range,
+                      'male_reference_range', COALESCE(tp.male_reference_range, tp.reference_range),
+                      'female_reference_range', COALESCE(tp.female_reference_range, tp.reference_range),
                       'display_order', tp.display_order
                     ) ORDER BY tp.display_order ASC, tp.created_at ASC
                   ), '[]'
@@ -40,12 +43,13 @@ async function getPatientAppointments(req, res) {
       FROM appointments a
       JOIN users u ON a.patient_id = u.id
       LEFT JOIN patients p ON a.patient_id = p.user_id
+      LEFT JOIN user_profiles up ON a.patient_id = up.user_id
       LEFT JOIN appointment_tests ast ON a.id = ast.appointment_id
       LEFT JOIN tests t ON ast.test_id = t.id
       LEFT JOIN invoices i ON a.id = i.appointment_id
       LEFT JOIN samples s ON a.id = s.appointment_id
       WHERE a.patient_id = $1
-      GROUP BY a.id, p.patient_code, u.name, i.net_amount, i.payment_status, s.barcode, s.status
+      GROUP BY a.id, p.patient_code, u.name, p.gender, up.gender, i.net_amount, i.payment_status, s.barcode, s.status
       ORDER BY a.appointment_date DESC
     `,
     [patientId]
@@ -73,6 +77,7 @@ async function listAllAppointments(req, res) {
   const result = await pool.query(
     `
       SELECT a.*, u.name as patient_name, u.email as patient_email, p.patient_code,
+        COALESCE(p.gender, up.gender) as patient_gender,
         COALESCE(
           json_agg(
             json_build_object(
@@ -90,7 +95,9 @@ async function listAllAppointments(req, res) {
                       'id', tp.id, 
                       'name', tp.name, 
                       'unit', tp.unit, 
-                      'reference_range', tp.reference_range, 
+                      'reference_range', tp.reference_range,
+                      'male_reference_range', COALESCE(tp.male_reference_range, tp.reference_range),
+                      'female_reference_range', COALESCE(tp.female_reference_range, tp.reference_range),
                       'display_order', tp.display_order
                     ) ORDER BY tp.display_order ASC, tp.created_at ASC
                   ), '[]'
@@ -104,11 +111,12 @@ async function listAllAppointments(req, res) {
       FROM appointments a
       JOIN users u ON a.patient_id = u.id
       LEFT JOIN patients p ON a.patient_id = p.user_id
+      LEFT JOIN user_profiles up ON a.patient_id = up.user_id
       LEFT JOIN appointment_tests ast ON a.id = ast.appointment_id
       LEFT JOIN tests t ON ast.test_id = t.id
       LEFT JOIN invoices i ON a.id = i.appointment_id
       LEFT JOIN samples s ON a.id = s.appointment_id
-      GROUP BY a.id, u.name, u.email, p.patient_code, i.id, i.net_amount, i.payment_status, s.id, s.barcode, s.status
+      GROUP BY a.id, u.name, u.email, p.patient_code, p.gender, up.gender, i.id, i.net_amount, i.payment_status, s.id, s.barcode, s.status
       ORDER BY a.appointment_date DESC
     `
   );
