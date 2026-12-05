@@ -83,6 +83,68 @@ async function getResultsByAppointment(req, res) {
   res.status(200).json(result.rows)
 }
 
+async function downloadReportPdf(req, res) {
+  const { appointmentId } = req.params
+  const { role, sub: userId } = req.auth
+
+  const apptRes = await pool.query(
+    `
+      SELECT a.*, u.name as patient_name, u.email as patient_email, s.barcode
+      FROM appointments a
+      JOIN users u ON a.patient_id = u.id
+      LEFT JOIN samples s ON a.id = s.appointment_id
+      WHERE a.id = $1
+    `,
+    [appointmentId]
+  )
+
+  if (apptRes.rows.length === 0) {
+    throw new HttpError(404, 'Appointment not found.')
+  }
+
+  const appointment = apptRes.rows[0]
+
+  if (role === 'PATIENT' && appointment.patient_id !== userId) {
+    throw new HttpError(403, 'You are not authorized to access this report.')
+  }
+
+  const resultsRes = await pool.query(
+    `
+      SELECT tr.*,
+             t.name as test_name,
+             t.code as test_code,
+             COALESCE(tp.name, t.name) as parameter_name,
+             COALESCE(tr.unit, tp.unit, t.unit) as unit,
+             COALESCE(tr.reference_range, tp.reference_range, t.reference_range) as reference_range
+      FROM test_results tr
+      JOIN tests t ON tr.test_id = t.id
+      LEFT JOIN test_parameters tp ON tr.parameter_id = tp.id
+      WHERE tr.appointment_id = $1
+      ORDER BY t.name, tp.display_order ASC, tr.entered_at ASC
+    `,
+    [appointmentId]
+  )
+
+  // Patients always receive the signed report; receptionists always receive an unsigned copy for physical signing
+  let includeSignature = true
+  if (role === 'RECEPTIONIST') {
+    includeSignature = false
+  } else if (role !== 'PATIENT' && req.query.signed === 'false') {
+    includeSignature = false
+  }
+
+  const pdfBuffer = await generateReportPdfBuffer(appointment, resultsRes.rows, {
+    includeSignature,
+  })
+
+  const fileIdentifier = appointment.barcode || String(appointment.id).slice(0, 8)
+  const disposition = req.query.download === '1' ? 'attachment' : 'inline'
+
+  res.setHeader('Content-Type', 'application/pdf')
+  res.setHeader('Content-Disposition', `${disposition}; filename="LifeCare_Report_${fileIdentifier}.pdf"`)
+  res.status(200).send(pdfBuffer)
+}
+
 async function submitResults(req, res) {
   const { appointmentId, results } = req.body // results is array of { testId, parameterId, resultValue, isNormal }
   const userId = req.auth.sub
@@ -288,6 +350,7 @@ async function verifyReport(req, res) {
 
 module.exports = {
   getResultsByAppointment,
+  downloadReportPdf,
   submitResults,
   verifyReport,
 }
