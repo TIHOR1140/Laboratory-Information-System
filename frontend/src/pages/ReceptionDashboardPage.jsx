@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { generateLabReport, printLabReport } from '../utils/generateLabReport.js'
 import LabReportPreview from '../components/LabReportPreview.jsx'
+import { PaymentReceipt } from '../components/PaymentReceipt.jsx'
 import { api } from '../lib/api.js'
 import { socket } from '../lib/socket.js'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
@@ -199,9 +200,13 @@ export function ReceptionDashboardPage() {
       setActiveInvoice({
         ...res.data.invoice,
         tests: appt.tests,
-        patient_name: appt.patient_name
+        patient_name: appt.patient_name,
+        patient_code: appt.patient_code,
+        barcode: appt.barcode,
+        payments: res.data.payments || [],
       })
-      setAmountPaid(parseFloat(res.data.invoice.net_amount).toFixed(2))
+      const totalPaid = (res.data.payments || []).reduce((sum, payment) => sum + Number(payment.amount_paid || 0), 0)
+      setAmountPaid(Math.max(Number(res.data.invoice.net_amount) - totalPaid, 0).toFixed(2))
     } catch {
       setError('Could not retrieve invoice details.')
     }
@@ -218,8 +223,16 @@ export function ReceptionDashboardPage() {
         amount_paid: amountPaid,
         payment_method: paymentMethod
       })
+      const receiptRes = await api.get(`/invoices/appointment/${activeInvoice.appointment_id}`)
+      const receiptPayments = receiptRes.data.payments || []
+      setActiveInvoice((current) => ({
+        ...current,
+        ...receiptRes.data.invoice,
+        payments: receiptPayments,
+      }))
+      const totalPaid = receiptPayments.reduce((sum, payment) => sum + Number(payment.amount_paid || 0), 0)
+      setAmountPaid(Math.max(Number(receiptRes.data.invoice.net_amount) - totalPaid, 0).toFixed(2))
       setMessage(`Checkout complete! LKR ${amountPaid} logged successfully.`)
-      setActiveInvoice(null)
       await loadData()
     } catch (err) {
       setError(err?.response?.data?.message || 'Payment checkout failed.')
@@ -545,8 +558,12 @@ export function ReceptionDashboardPage() {
               ) : (
                 <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold text-center flex items-center justify-center gap-2">
                   <CheckCircle2 className="h-4 w-4" />
-                  Bill fully settled. No actions required.
+                  Bill fully settled. Receipt ready to print.
                 </div>
+              )}
+
+              {activeInvoice.payments?.length > 0 && (
+                <PaymentReceipt invoice={activeInvoice} onPrint={() => window.print()} />
               )}
             </form>
           ) : (

@@ -35,7 +35,14 @@ async function getInvoiceByAppointment(req, res) {
   }
 
   const invoice = result.rows[0]
-  const paymentsResult = await pool.query('SELECT * FROM payments WHERE invoice_id = $1', [invoice.id])
+  const paymentsResult = await pool.query(
+    `SELECT p.*, u.name AS collected_by_name
+     FROM payments p
+     LEFT JOIN users u ON u.id = p.collected_by
+     WHERE p.invoice_id = $1
+     ORDER BY p.collected_at ASC`,
+    [invoice.id]
+  )
 
   res.status(200).json({
     invoice,
