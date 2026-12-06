@@ -1,6 +1,6 @@
 const express = require('express')
 const cors = require('cors')
-const { clientUrl } = require('./config/env')
+const { clientUrl, trustProxy } = require('./config/env')
 const authRoutes = require('./routes/authRoutes')
 const profileRoutes = require('./routes/profileRoutes')
 const userRoutes = require('./routes/userRoutes')
@@ -11,10 +11,15 @@ const invoiceRoutes = require('./routes/invoiceRoutes')
 const resultRoutes = require('./routes/resultRoutes')
 const adminRoutes = require('./routes/adminRoutes')
 const chatRoutes = require('./routes/chatRoutes')
+const { apiLimiter } = require('./middleware/rateLimit')
 const { notFound, errorHandler } = require('./middleware/error')
 
 function createApp() {
   const app = express()
+
+  if (trustProxy !== false) {
+    app.set('trust proxy', trustProxy)
+  }
 
   app.use(
     cors({
@@ -27,6 +32,8 @@ function createApp() {
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', service: 'LIS Authentication API' })
   })
+
+  app.use('/api', apiLimiter)
 
   app.use('/api/auth', authRoutes)
   app.use('/api/profile', profileRoutes)

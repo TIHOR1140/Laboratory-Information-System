@@ -1,12 +1,13 @@
 const express = require('express')
 const asyncHandler = require('../utils/asyncHandler')
 const { authenticate, authorizeRoles } = require('../middleware/auth')
+const { publicLookupLimiter } = require('../middleware/rateLimit')
 const { getResultsByAppointment, downloadReportPdf, submitResults, verifyReport } = require('../controllers/resultController')
 
 const router = express.Router()
 
 // Public verification route (bypasses check authentication)
-router.get('/verify/:barcode', asyncHandler(verifyReport))
+router.get('/verify/:barcode', publicLookupLimiter, asyncHandler(verifyReport))
 
 router.use(authenticate)
 
