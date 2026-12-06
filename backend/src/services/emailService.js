@@ -217,7 +217,7 @@ async function sendReportReadyEmail({ toEmail, patientName, appointment, testNam
   const reportCode = String(appointment.id || '').slice(0, 8).toUpperCase()
   const barcode = appointment.barcode || reportCode
   const filename = `LIS_Report_${barcode}.pdf`
-  const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '')
+  const frontendUrl = (process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '')
   const verifyUrl = appointment.barcode ? `${frontendUrl}/verify/${appointment.barcode}` : `${frontendUrl}/login`
 
   const completedDate = appointment.updated_at ? new Date(appointment.updated_at) : new Date()

@@ -2,7 +2,6 @@ const pool = require('../config/db')
 const HttpError = require('../utils/httpError')
 const { hashPassword, comparePassword } = require('../utils/password')
 const { signToken } = require('../utils/jwt')
-const { signTempToken, verifyToken } = require('../utils/jwt')
 const { logAudit } = require('../services/auditService')
 const { normalizeEmail } = require('../utils/validation')
 const { fullName, publicUser, publicProfile, splitName } = require('../utils/user')
@@ -253,7 +252,7 @@ async function login(req, res) {
     
     if (mfaMethod === 'EMAIL') {
       // Generate a 6-digit verification code
-      const otpCode = Math.floor(100000 + Math.random() * 900000).toString()
+      const otpCode = crypto.randomInt(100000, 1000000).toString()
       await pool.query(
         `
           UPDATE users 
@@ -269,9 +268,16 @@ async function login(req, res) {
     await pool.query('UPDATE users SET last_login = NOW(), updated_at = NOW() WHERE id = $1', [user.id])
     await logAudit(user.id, 'Login', `User ${fullName(user)} passed password check; 2FA (${mfaMethod}) required.`)
 
+    const challenge = crypto.randomBytes(32).toString('hex')
+    const challengeHash = crypto.createHash('sha256').update(challenge).digest('hex')
+    await pool.query(
+      `INSERT INTO two_factor_login_challenges (token_hash, user_id, expires_at)
+       VALUES ($1, $2, NOW() + INTERVAL '5 minutes')`,
+      [challengeHash, user.id],
+    )
     return res.status(200).json({
       require2FA: true,
-      userId: user.id,
+      challenge,
       method: mfaMethod,
     })
   }
@@ -448,12 +454,22 @@ async function disableTwoFactor(req, res) {
 
 // Public route: finalize login by verifying TOTP code / Email code from frontend
 async function verifyTwoFactorLogin(req, res) {
-  const { userId, code } = req.body
-  if (!userId || !code) throw new HttpError(400, 'Missing userId or code')
+  const { challenge, code } = req.body
+  if (!/^[a-f0-9]{64}$/.test(String(challenge || '')) || !/^\d{6}$/.test(String(code || ''))) {
+    throw new HttpError(401, 'Invalid or expired login challenge or code.')
+  }
+  const challengeHash = crypto.createHash('sha256').update(challenge).digest('hex')
+  const attempt = await pool.query(
+    `UPDATE two_factor_login_challenges SET attempts = attempts + 1
+     WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > NOW() AND attempts < 5
+     RETURNING user_id`, [challengeHash],
+  )
+  if (!attempt.rowCount) throw new HttpError(401, 'Invalid or expired login challenge or code.')
+  const userId = attempt.rows[0].user_id
 
   const result = await pool.query('SELECT * FROM users WHERE id = $1', [userId])
   const user = result.rows[0]
-  if (!user || !user.two_factor_enabled) {
+  if (!user || !user.is_active || !user.two_factor_enabled) {
     throw new HttpError(401, 'Two-factor not configured for this account')
   }
 
@@ -464,8 +480,6 @@ async function verifyTwoFactorLogin(req, res) {
     if (user.email_otp_code !== code) {
       throw new HttpError(401, 'Invalid verification code.')
     }
-    // Clear code after successful verification
-    await pool.query('UPDATE users SET email_otp_code = NULL, email_otp_expires_at = NULL WHERE id = $1', [user.id])
   } else {
     // TOTP
     if (!user.two_factor_secret) {
@@ -475,6 +489,14 @@ async function verifyTwoFactorLogin(req, res) {
     if (!ok) throw new HttpError(401, 'Invalid two-factor token')
   }
 
+  const consumed = await pool.query(
+    `UPDATE two_factor_login_challenges SET consumed_at = NOW()
+     WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > NOW() RETURNING user_id`, [challengeHash],
+  )
+  if (!consumed.rowCount) throw new HttpError(401, 'Invalid or expired login challenge or code.')
+  if (user.two_factor_method === 'EMAIL') {
+    await pool.query('UPDATE users SET email_otp_code = NULL, email_otp_expires_at = NULL WHERE id = $1 AND email_otp_code = $2', [user.id, code])
+  }
   await pool.query('UPDATE users SET last_login = NOW(), updated_at = NOW() WHERE id = $1', [user.id])
   
   // Create session and get jti
@@ -490,16 +512,25 @@ async function verifyTwoFactorLogin(req, res) {
 
 // Public route: resend 2FA Email OTP code
 async function resendTwoFactor(req, res) {
-  const { userId } = req.body
-  if (!userId) throw new HttpError(400, 'Missing user ID')
+  const { challenge } = req.body
+  if (!/^[a-f0-9]{64}$/.test(String(challenge || ''))) throw new HttpError(401, 'Invalid or expired login challenge.')
+  const challengeHash = crypto.createHash('sha256').update(challenge).digest('hex')
+  const active = await pool.query(
+    `UPDATE two_factor_login_challenges SET last_resent_at = NOW()
+     WHERE token_hash = $1 AND consumed_at IS NULL AND expires_at > NOW() AND attempts < 5
+       AND (last_resent_at IS NULL OR last_resent_at < NOW() - INTERVAL '60 seconds')
+     RETURNING user_id`, [challengeHash],
+  )
+  if (!active.rowCount) throw new HttpError(401, 'Login challenge expired or resend is unavailable. Please wait or sign in again.')
+  const userId = active.rows[0].user_id
 
   const result = await pool.query('SELECT * FROM users WHERE id = $1', [userId])
   const user = result.rows[0]
-  if (!user || !user.two_factor_enabled || user.two_factor_method !== 'EMAIL') {
+  if (!user || !user.is_active || !user.two_factor_enabled || user.two_factor_method !== 'EMAIL') {
     throw new HttpError(400, 'Email 2FA is not configured for this account')
   }
 
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString()
+  const otpCode = crypto.randomInt(100000, 1000000).toString()
   await pool.query(
     `
       UPDATE users 

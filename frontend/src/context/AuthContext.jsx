@@ -62,8 +62,8 @@ export function AuthProvider({ children }) {
     return response.data
   }
 
-  const verify2FALogin = async ({ userId, code, rememberMe }) => {
-    const response = await api.post('/auth/verify-2fa', { userId, code })
+  const verify2FALogin = async ({ challenge, code, rememberMe }) => {
+    const response = await api.post('/auth/verify-2fa', { challenge, code })
     persistSession(response.data, rememberMe)
     return response.data
   }

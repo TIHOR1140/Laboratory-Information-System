@@ -1,80 +1,50 @@
-# 🚀 Master Deployment Guide (100% Free, NO Credit Card Required)
+# University demo deployment
 
-This guide walks you through deploying your full-stack Laboratory Information System using:
-1. **Supabase**: PostgreSQL Cloud Database (No card needed)
-2. **Koyeb**: Express.js + Socket.IO Backend Server (No card needed)
-3. **Vercel**: React (Vite) Frontend UI (No card needed)
+This guide prepares a demonstration with synthetic data. It does not publish the app or copy the local database. Use Vercel Hobby for the frontend, Render Free for the Node.js server, and Supabase Free for PostgreSQL. Free-tier eligibility and limits may change; Render may request account verification.
 
----
+## 1. Create a separate Supabase project
 
-## 🗄️ Step 1: Set up Cloud Database (Supabase)
+1. Create a free project at https://supabase.com/ and save its database password privately.
+2. In the SQL Editor run `database/schema.sql`. This creates the tables; it does not import local records.
+3. For demonstration data, review `database/seed.sql` before running it. It contains publicly documented default passwords and email addresses which may belong to real people. Replace them with controlled test addresses and unique passwords before exposing the backend. Never use real patient data or send messages to addresses you do not control. `seed.sql` is optional.
+4. Keep Supabase's Data API from exposing the application's tables. In the SQL Editor run the following after creating tables:
 
-1. Go to [Supabase.com](https://supabase.com) and click **Sign in with GitHub**.
-2. Click **New Project**:
-   - **Name**: `lis-database`
-   - **Database Password**: Choose a strong password and save it!
-   - **Region**: Choose closest location.
-3. Click **Create New Project** (wait ~1 min).
-4. Get your **Connection String**:
-   - Go to **Project Settings** (gear icon) $\rightarrow$ **Database**.
-   - Scroll to **Connection String** and copy the **URI**:
-     `postgres://postgres.[REF]:[PASSWORD]@aws-0-[REGION].pooler.supabase.com:6543/postgres`
-5. Run your database schema:
-   - In Supabase, click **SQL Editor** on the left menu.
-   - Copy all content from [schema.sql](file:///d:/Projects/Laboratory-Information-System-main/database/schema.sql), paste into SQL Editor, and click **Run**.
-   - Copy all content from [seed.sql](file:///d:/Projects/Laboratory-Information-System-main/database/seed.sql), paste into SQL Editor, and click **Run**.
+```sql
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+```
 
----
+These statements restrict the Supabase API roles, not the PostgreSQL account used by the backend. Review access again when adding tables, functions, or other database roles. Alternatively disable the Supabase Data API if your project permits it.
+5. Under Connect, copy the PostgreSQL connection string for the shared session pooler (port 5432), including your database password. It is a secret; never add it to Git, the frontend, or a chat. The backend uses this connection directly. See https://supabase.com/docs/guides/database/connecting-to-postgres.
 
-## ⚙️ Step 2: Deploy Backend Server (Koyeb)
+## 2. Create a Render web service
 
-1. Go to [Koyeb.com](https://www.koyeb.com) and click **Sign Up** $\rightarrow$ **Sign in with GitHub** (No credit card required!).
-2. Click **Create Service** $\rightarrow$ select **GitHub**.
-3. Choose your repository: `Kavindu379/Laboratory-Information-System-main`.
-4. Configure service settings:
-   - **Work Directory**: `backend`
-   - **Builder**: `Node.js`
-   - **Instance Type**: `Nano` (Free)
-   - **Run Command**: `node index.js`
-5. Click **Environment Variables** and add:
+1. Connect the GitHub repository and choose **Web Service**; select the free instance.
+2. Set root directory `backend`, build command `npm ci`, and start command `npm start`. Let Render supply `PORT`.
+3. Add server-side environment variables:
+   - `DATABASE_URL`: Supabase pooler connection string.
+   - `JWT_SECRET`: a unique random secret, at least 32 characters; never reuse the example in the repository.
+   - `CLIENT_URL`: the exact Vercel origin (add after step 3, then redeploy).
+   - `SMS_ENABLED`: `false` for the demo unless a real Text.lk account is intentionally configured.
+   - Optional email: `RESEND_API_KEY` and `RESEND_FROM`, using an address on a verified domain. Keep keys secret. Render Free blocks SMTP ports 25, 465 and 587, so do not use Gmail SMTP there. If email is unconfigured, OTP registration and password resets cannot send mail.
+4. Deploy and copy the HTTPS backend origin, such as `https://example.onrender.com`. Check `/api/health` in a browser; it only confirms that the API process is responding, not that database or email is configured.
 
-| Key | Value |
-| :--- | :--- |
-| `DATABASE_URL` | Your Supabase connection URI string from Step 1 |
-| `JWT_SECRET` | `super-secret-lis-key-2026` |
-| `CLIENT_URL` | `https://laboratory-information-system.vercel.app` (your Vercel URL from Step 3) |
+## 3. Create a Vercel frontend project
 
-6. Click **Deploy**.
-7. Once finished, Koyeb will give you your **Backend URL** (e.g. `https://lis-backend-kavindu.koyeb.app`). Copy this URL!
+1. Import the repository into Vercel, choose Hobby, set root directory to `frontend`, framework Vite, build command `npm run build`, and output directory `dist`.
+2. Set build environment variables using your actual Render URL:
+   - `VITE_API_BASE_URL=https://example.onrender.com/api`
+   - `VITE_SOCKET_URL=https://example.onrender.com`
+3. Deploy and copy the Vercel HTTPS origin. Set Render's `CLIENT_URL` to that exact origin without a trailing slash and redeploy. Vercel's build-time `VITE_` values are public; never put credentials in them.
 
----
+## 4. Verify the demo
 
-## 🌐 Step 3: Deploy Frontend UI (Vercel)
+- Refresh a nested URL such as `/login`; Vercel should serve the React application.
+- Sign in using a controlled demo account. Check role navigation and the backend database connection.
+- If email is configured, test OTP and password reset only with an inbox you control. Configure Resend domain verification; its default testing sender may restrict recipients.
+- In two browser sessions, check that Socket.IO status updates appear after submitting a test result. Use only test data, emails, and phone numbers.
+- Render Free may sleep after inactivity; the first request can take time. Supabase Free projects may pause after low activity. Take a backup of any demo data you want to keep.
 
-*(Looking at your screenshot on Vercel)*:
-
-1. On Vercel screen:
-   - Next to **Root Directory**, click **Edit**.
-   - Change it from `backend` to **`frontend`**.
-2. Framework Preset will automatically change to **Vite** (or select **Vite** manually).
-3. Expand **Environment Variables** and add:
-
-| Key | Value |
-| :--- | :--- |
-| `VITE_API_BASE_URL` | `https://lis-backend-kavindu.koyeb.app/api` |
-| `VITE_SOCKET_URL` | `https://lis-backend-kavindu.koyeb.app` |
-
-*(Replace `https://lis-backend-kavindu.koyeb.app` with your real Koyeb backend URL from Step 2)*.
-
-4. Click **Deploy**!
-
----
-
-## 🔄 Step 4: Update Backend Client URL
-
-1. Copy your live Vercel URL (e.g. `https://laboratory-information-system-kavindu.vercel.app`).
-2. Go to **Koyeb.com** $\rightarrow$ your Service $\rightarrow$ **Environment Variables**.
-3. Update `CLIENT_URL` to match your Vercel URL.
-4. Click **Save & Re-deploy**.
-
-🎉 **Your app is now live on the internet!**
+Do not use this free demo configuration for real patient information. Review access control, secrets, backups, availability and applicable privacy requirements before any real deployment.

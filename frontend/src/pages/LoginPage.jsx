@@ -16,7 +16,7 @@ export function LoginPage() {
 
   // Two-Factor states
   const [mfaRequired, setMfaRequired] = useState(false)
-  const [mfaUserId, setMfaUserId] = useState('')
+  const [mfaChallenge, setMfaChallenge] = useState('')
   const [mfaMethod, setMfaMethod] = useState('TOTP')
   const [mfaCode, setMfaCode] = useState('')
   const [mfaResending, setMfaResending] = useState(false)
@@ -30,7 +30,7 @@ export function LoginPage() {
     try {
       const response = await login(form)
       if (response.require2FA) {
-        setMfaUserId(response.userId)
+        setMfaChallenge(response.challenge)
         setMfaMethod(response.method)
         setMfaRequired(true)
         setMfaCode('')
@@ -52,7 +52,7 @@ export function LoginPage() {
 
     try {
       const session = await verify2FALogin({
-        userId: mfaUserId,
+        challenge: mfaChallenge,
         code: mfaCode,
         rememberMe: form.rememberMe,
       })
@@ -69,7 +69,7 @@ export function LoginPage() {
     setError('')
     setMfaResendSuccess('')
     try {
-      const response = await api.post('/auth/resend-2fa', { userId: mfaUserId })
+      const response = await api.post('/auth/resend-2fa', { challenge: mfaChallenge })
       setMfaResendSuccess(response.data.message || 'Verification code resent successfully.')
     } catch (err) {
       setError(err?.response?.data?.message || 'Failed to resend code.')
