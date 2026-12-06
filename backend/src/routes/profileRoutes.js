@@ -2,6 +2,7 @@ const express = require('express')
 const asyncHandler = require('../utils/asyncHandler')
 const { validateBody, optional, minLength, required, passwordStrength, matchesField } = require('../utils/validation')
 const { authenticate } = require('../middleware/auth')
+const { twoFactorLimiter } = require('../middleware/rateLimit')
 const { getProfile, updateProfile, changePassword, getActiveSessions, revokeSession } = require('../controllers/profileController')
 
 const router = express.Router()
@@ -40,6 +41,7 @@ router.put(
 router.put(
   '/change-password',
   authenticate,
+  twoFactorLimiter,
   validateBody({
     currentPassword: [required('Current password')],
     newPassword: [required('New password'), passwordStrength('New password')],
