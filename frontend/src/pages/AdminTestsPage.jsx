@@ -69,7 +69,8 @@ export function AdminTestsPage() {
   }
 
   useEffect(() => {
-    void loadTests()
+    const loadTimer = window.setTimeout(() => void loadTests(), 0)
+    return () => window.clearTimeout(loadTimer)
   }, [])
 
   const categories = useMemo(() => {
@@ -752,7 +753,6 @@ function UnitCombobox({ value, onChange }) {
       window.removeEventListener('scroll', updatePosition, true)
       window.removeEventListener('resize', updatePosition)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   // Close on outside click

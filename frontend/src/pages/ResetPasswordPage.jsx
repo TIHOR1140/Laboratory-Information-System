@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Lock, Loader2, CheckCircle2 } from 'lucide-react'
 import { AuthShell } from '../components/AuthShell.jsx'
@@ -14,14 +14,10 @@ export function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => (
+    token ? '' : 'Invalid or missing password reset token. Please request a new link.'
+  ))
   const [success, setSuccess] = useState(false)
-
-  useEffect(() => {
-    if (!token) {
-      setError('Invalid or missing password reset token. Please request a new link.')
-    }
-  }, [token])
 
   const handleSubmit = async (e) => {
     e.preventDefault()

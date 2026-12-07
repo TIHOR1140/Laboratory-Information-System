@@ -113,7 +113,7 @@ export function ProfilePage() {
       const serverErrors = submitError?.response?.data?.errors
       if (serverErrors && typeof serverErrors === 'object') {
         const errorDetails = Object.entries(serverErrors)
-          .map(([field, msg]) => msg)
+          .map(([, msg]) => msg)
           .join(' ')
         setError(`${serverMessage ? `${serverMessage}: ` : ''}${errorDetails}`)
       } else {
@@ -140,7 +140,7 @@ export function ProfilePage() {
       const serverErrors = submitError?.response?.data?.errors
       if (serverErrors && typeof serverErrors === 'object') {
         const errorDetails = Object.entries(serverErrors)
-          .map(([field, msg]) => msg)
+          .map(([, msg]) => msg)
           .join(' ')
         setError(`${serverMessage ? `${serverMessage}: ` : ''}${errorDetails}`)
       } else {

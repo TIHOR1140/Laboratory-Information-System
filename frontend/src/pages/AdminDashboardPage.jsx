@@ -41,7 +41,8 @@ export function AdminDashboardPage() {
   }
 
   useEffect(() => {
-    void loadOverview()
+    const loadTimer = window.setTimeout(() => void loadOverview(), 0)
+    return () => window.clearTimeout(loadTimer)
   }, [])
 
   const cards = useMemo(

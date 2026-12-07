@@ -68,7 +68,7 @@ export function AuthProvider({ children }) {
     return response.data
   }
 
-  const register = async (payload, rememberMe = true) => {
+  const register = async (payload) => {
     const response = await api.post('/auth/register', payload)
     return response.data
   }

@@ -34,7 +34,8 @@ export function AdminSecurityPage() {
   }
 
   useEffect(() => {
-    void loadData()
+    const loadTimer = window.setTimeout(() => void loadData(), 0)
+    return () => window.clearTimeout(loadTimer)
   }, [])
 
   const handleConfirmRevoke = async () => {

@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Calendar,
-  CheckCircle2,
   Clock,
-  ClipboardList,
   LoaderCircle,
   Search,
   Barcode,
@@ -79,7 +76,8 @@ export function TechnicianDashboardPage() {
   }
 
   useEffect(() => {
-    void loadData()
+    const loadTimer = window.setTimeout(() => void loadData(), 0)
+    return () => window.clearTimeout(loadTimer)
   }, [])
 
   // Filters
@@ -299,7 +297,6 @@ export function TechnicianDashboardPage() {
             ) : filteredSamples.length > 0 ? (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredSamples.map((sample) => {
-                  const isPending = sample.status === 'PENDING'
                   const isCollected = sample.status === 'COLLECTED'
                   const isProcessing = sample.status === 'PROCESSING'
 

@@ -80,7 +80,7 @@ export function PatientPage() {
 
 
 useEffect(() => {
-  void loadPageData()
+  const loadTimer = window.setTimeout(() => void loadPageData(), 0)
 
   const handleStatusUpdate = () => {
     void loadPageData()
@@ -89,6 +89,7 @@ useEffect(() => {
   socket.on('status-update', handleStatusUpdate)
 
   return () => {
+    window.clearTimeout(loadTimer)
     socket.off('status-update', handleStatusUpdate)
   }
 }, [])

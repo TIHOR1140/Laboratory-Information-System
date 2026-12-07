@@ -2,21 +2,12 @@ import { useState, useRef, useEffect, useContext } from 'react'
 import { api } from '../lib/api.js'
 import { AuthContext } from '../context/AuthContext.js'
 import {
-  MessageSquare,
   X,
   Send,
   Sparkles,
   Bot,
   User,
-  Clock,
-  HelpCircle,
   RotateCcw,
-  ChevronRight,
-  ShieldCheck,
-  FlaskConical,
-  Calendar,
-  FileText,
-  BadgeAlert,
 } from 'lucide-react'
 
 // Common typos normalization map
@@ -292,11 +283,12 @@ How can I help you with your laboratory queries today?`,
 
   // Reset chat state when switching profiles or logging in/out
   useEffect(() => {
-    setMessages([
-      {
-        id: `welcome-${Date.now()}`,
-        sender: 'bot',
-        text: `👋 Hello! I am online and ready to assist you.
+    const resetTimer = window.setTimeout(() => {
+      setMessages([
+        {
+          id: `welcome-${currentUserId}`,
+          sender: 'bot',
+          text: `👋 Hello! I am online and ready to assist you.
 
 You can ask me about:
 - 🧪 **Laboratory Tests & Fasting Preparation** (e.g., FBS, Lipid Profile)
@@ -306,16 +298,20 @@ You can ask me about:
 - 📄 **Viewing / Downloading Lab Reports**
 
 How can I help you with your laboratory queries today?`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ])
-    setIsOpen(false)
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ])
+      setIsOpen(false)
+    }, 0)
+
+    return () => window.clearTimeout(resetTimer)
   }, [currentUserId])
   const [input, setInput] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const [hasUnread, setHasUnread] = useState(true)
 
   const messagesEndRef = useRef(null)
+  const messageIdRef = useRef(0)
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -324,9 +320,13 @@ How can I help you with your laboratory queries today?`,
   useEffect(() => {
     if (isOpen) {
       scrollToBottom()
-      setHasUnread(false)
     }
   }, [messages, isOpen])
+
+  const handleOpen = () => {
+    setIsOpen(true)
+    setHasUnread(false)
+  }
 
   const findMatchingResponse = (userText) => {
     const normalized = normalizeUserQuery(userText)
@@ -369,7 +369,7 @@ I didn't find an exact match for your question, but here is how I can assist you
     if (!query.trim()) return
 
     const userMessage = {
-      id: Date.now().toString(),
+      id: `user-${++messageIdRef.current}`,
       sender: 'user',
       text: query,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -400,7 +400,7 @@ I didn't find an exact match for your question, but here is how I can assist you
       }
 
       const botMessage = {
-        id: (Date.now() + 1).toString(),
+        id: `bot-${++messageIdRef.current}`,
         sender: 'bot',
         text: responseText,
         isAi: isAiGenerated,
@@ -410,7 +410,7 @@ I didn't find an exact match for your question, but here is how I can assist you
     } catch {
       const responseText = findMatchingResponse(query)
       const botMessage = {
-        id: (Date.now() + 1).toString(),
+        id: `bot-${++messageIdRef.current}`,
         sender: 'bot',
         text: responseText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -438,7 +438,7 @@ I didn't find an exact match for your question, but here is how I can assist you
       {!isOpen && (
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
+          onClick={handleOpen}
           className="group relative flex h-13 w-13 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 active:scale-95 transition-all duration-150"
           aria-label="Open Medical Assistant Chatbot"
         >
