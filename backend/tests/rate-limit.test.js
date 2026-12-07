@@ -55,6 +55,9 @@ stub('config/db.js', {
         rowCount: 1,
       }
     }
+    if (sql.includes('UPDATE two_factor_login_challenges SET last_resent_at')) {
+      return { rows: [{ user_id: testUser.id }], rowCount: 1 }
+    }
     if (sql.includes('COUNT(*) FROM user_sessions')) {
       return { rows: [{ count: '0' }], rowCount: 1 }
     }
@@ -146,7 +149,7 @@ after(async () => {
 })
 
 test('rate limit configuration defaults match security requirements', () => {
-  assert.equal(env.rateLimit.apiMax, 100)
+  assert.equal(env.rateLimit.apiMax, 1000)
   assert.equal(env.rateLimit.windowMs, 15 * 60 * 1000)
   assert.equal(env.rateLimit.loginMax, 5)
   assert.equal(env.rateLimit.loginWindowMs, 15 * 60 * 1000)
@@ -187,15 +190,16 @@ test('login rate limiter allows 5 failed attempts per 15 min, returns 429 on 6th
 })
 
 test('OTP sending routes allow 3 requests per 10 min and return 429 on 4th', async () => {
+  const challenge = 'a'.repeat(64)
   for (let i = 0; i < 3; i++) {
     const res = await request('/api/auth/resend-2fa', {
-      body: { userId: testUser.id },
+      body: { challenge },
     })
     assert.equal(res.status, 200)
   }
 
   const blockedPublic = await request('/api/auth/resend-2fa', {
-    body: { userId: testUser.id },
+    body: { challenge },
   })
   assert.equal(blockedPublic.status, 429)
   assert.match(blockedPublic.data.message, /too many verification code requests/i)
@@ -268,8 +272,8 @@ test('patient registration allows 5 requests per hour and returns 429 on 6th', a
   assert.match(blocked.data.message, /too many registration attempts/i)
 })
 
-test('general API rate limiter allows 100 requests per 15 min, returns 429 on 101st, and skips health check', async () => {
-  for (let i = 0; i < 100; i++) {
+test('general API rate limiter allows 1000 requests per 15 min, returns 429 on 1001st, and skips health check', async () => {
+  for (let i = 0; i < 1000; i++) {
     const res = await request('/api/tests', { method: 'GET' })
     assert.equal(res.status, 401)
   }

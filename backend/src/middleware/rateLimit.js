@@ -1,5 +1,6 @@
 const { rateLimit, MemoryStore, ipKeyGenerator } = require('express-rate-limit')
 const { rateLimit: rateLimitConfig } = require('../config/env')
+const { verifyToken } = require('../utils/jwt')
 
 /**
  * Key authenticated requests by user ID when available, falling back to a normalized IP key.
@@ -9,6 +10,27 @@ function userOrIpKeyGenerator(req) {
     return `user:${req.auth.sub}`
   }
   return `ip:${ipKeyGenerator(req.ip || '127.0.0.1')}`
+}
+
+/**
+ * The general limiter runs before route authentication. Verify a supplied access
+ * token here so authenticated users behind the same NAT do not share one bucket.
+ * Invalid or absent tokens safely fall back to the normalized client IP.
+ */
+function authenticatedUserOrIpKeyGenerator(req) {
+  const header = req.headers.authorization || ''
+  const token = header.startsWith('Bearer ') ? header.slice(7) : ''
+
+  if (token) {
+    try {
+      const payload = verifyToken(token)
+      if (payload?.sub) return `user:${payload.sub}`
+    } catch {
+      // Authentication middleware returns the actual token error later.
+    }
+  }
+
+  return userOrIpKeyGenerator(req)
 }
 
 /**
@@ -58,6 +80,7 @@ const apiLimiter = createRateLimiter({
   name: 'api',
   windowMs: rateLimitConfig.windowMs,
   limit: rateLimitConfig.apiMax,
+  keyGenerator: authenticatedUserOrIpKeyGenerator,
   skip: (req) => req.path === '/health',
   message: 'Too many requests. Please slow down and try again later.',
 })
@@ -118,6 +141,7 @@ const chatLimiter = createRateLimiter({
 module.exports = {
   createRateLimiter,
   userOrIpKeyGenerator,
+  authenticatedUserOrIpKeyGenerator,
   apiLimiter,
   loginLimiter,
   otpSendLimiter,

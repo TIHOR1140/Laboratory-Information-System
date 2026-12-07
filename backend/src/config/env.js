@@ -43,7 +43,7 @@ module.exports = {
   rateLimit: {
     enabled: process.env.RATE_LIMIT_ENABLED !== 'false',
     windowMs: parsePositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
-    apiMax: parsePositiveInt(process.env.RATE_LIMIT_API_MAX, 100),
+    apiMax: parsePositiveInt(process.env.RATE_LIMIT_API_MAX, 1000),
     loginWindowMs: parsePositiveInt(process.env.RATE_LIMIT_LOGIN_WINDOW_MS, 15 * 60 * 1000),
     loginMax: parsePositiveInt(process.env.RATE_LIMIT_LOGIN_MAX, 5),
     otpWindowMs: parsePositiveInt(process.env.RATE_LIMIT_OTP_WINDOW_MS, 10 * 60 * 1000),
