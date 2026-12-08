@@ -13,6 +13,16 @@ function userOrIpKeyGenerator(req) {
 }
 
 /**
+ * Key login attempts by normalized IP and normalized email so locking out
+ * one account does not block other users sharing the same network IP.
+ */
+function loginKeyGenerator(req) {
+  const ip = ipKeyGenerator(req.ip || '127.0.0.1')
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  return email ? `login:${ip}:${email}` : `login:${ip}`
+}
+
+/**
  * The general limiter runs before route authentication. Verify a supplied access
  * token here so authenticated users behind the same NAT do not share one bucket.
  * Invalid or absent tokens safely fall back to the normalized client IP.
@@ -64,8 +74,13 @@ function createRateLimiter({
     },
     handler: (req, res) => {
       console.warn(`[RateLimit:${name}] Limit exceeded path=${req.baseUrl || ''}${req.path || ''}`)
+      const resetTime = req.rateLimit?.resetTime
+      const retryAfterSeconds = resetTime
+        ? Math.max(1, Math.ceil((new Date(resetTime).getTime() - Date.now()) / 1000))
+        : Math.max(1, Math.ceil(windowMs / 1000))
       return res.status(429).json({
         message,
+        retryAfterSeconds,
       })
     },
   })
@@ -89,6 +104,7 @@ const loginLimiter = createRateLimiter({
   name: 'login',
   windowMs: rateLimitConfig.loginWindowMs,
   limit: rateLimitConfig.loginMax,
+  keyGenerator: loginKeyGenerator,
   skipSuccessfulRequests: true,
   message: 'Too many failed login attempts. Please wait 15 minutes before trying again.',
 })

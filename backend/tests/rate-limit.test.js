@@ -184,9 +184,23 @@ test('login rate limiter allows 5 failed attempts per 15 min, returns 429 on 6th
   })
   assert.equal(blocked.status, 429)
   assert.match(blocked.data.message, /too many failed login attempts/i)
+  assert.ok(blocked.data.retryAfterSeconds > 0)
   assert.ok(blocked.headers.get('retry-after'))
   assert.ok(blocked.headers.get('ratelimit-limit'))
   assert.doesNotMatch(JSON.stringify(blocked.data), /127\.0\.0\.1|patient@example\.com|password/i)
+
+  // Even a valid password for the locked-out user must stay blocked until the window resets
+  passwordMatches = true
+  const blockedValid = await request('/api/auth/login', {
+    body: { email: testUser.email, password: 'ValidPassword1!' },
+  })
+  assert.equal(blockedValid.status, 429)
+
+  // Another user on the same IP is not locked out
+  const otherUserRes = await request('/api/auth/login', {
+    body: { email: 'other@example.com', password: 'ValidPassword1!' },
+  })
+  assert.equal(otherUserRes.status, 200)
 })
 
 test('OTP sending routes allow 3 requests per 10 min and return 429 on 4th', async () => {

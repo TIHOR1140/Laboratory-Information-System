@@ -1,10 +1,28 @@
 import { Eye, EyeOff, LoaderCircle, Lock, Mail } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 import { api } from '../lib/api.js'
 import { ChatbotWidget } from '../components/ChatbotWidget.jsx'
 import { AlertBanner } from '../components/ui/AlertBanner.jsx'
+
+const LOGIN_LOCKOUT_STORAGE_KEY = 'lis_login_lockout_until'
+
+function readStoredLockoutUntil() {
+  const raw = sessionStorage.getItem(LOGIN_LOCKOUT_STORAGE_KEY)
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed) || parsed <= Date.now()) {
+    sessionStorage.removeItem(LOGIN_LOCKOUT_STORAGE_KEY)
+    return null
+  }
+  return parsed
+}
+
+function formatCountdown(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60)
+  const secs = totalSeconds % 60
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+}
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -13,6 +31,31 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [lockoutUntil, setLockoutUntil] = useState(() => readStoredLockoutUntil())
+  const [lockoutSeconds, setLockoutSeconds] = useState(() => {
+    const stored = readStoredLockoutUntil()
+    return stored ? Math.max(0, Math.ceil((stored - Date.now()) / 1000)) : 0
+  })
+
+  useEffect(() => {
+    if (!lockoutUntil) return undefined
+
+    const updateRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((lockoutUntil - Date.now()) / 1000))
+      setLockoutSeconds(remaining)
+      if (remaining === 0) {
+        sessionStorage.removeItem(LOGIN_LOCKOUT_STORAGE_KEY)
+        setLockoutUntil(null)
+        setError('')
+      }
+    }
+
+    updateRemaining()
+    const timerId = window.setInterval(updateRemaining, 1000)
+    return () => window.clearInterval(timerId)
+  }, [lockoutUntil])
+
+  const isLockedOut = lockoutSeconds > 0
 
   // Two-Factor states
   const [mfaRequired, setMfaRequired] = useState(false)
@@ -24,11 +67,15 @@ export function LoginPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isLockedOut) return
     setLoading(true)
     setError('')
 
     try {
       const response = await login(form)
+      sessionStorage.removeItem(LOGIN_LOCKOUT_STORAGE_KEY)
+      setLockoutUntil(null)
+      setLockoutSeconds(0)
       if (response.require2FA) {
         setMfaChallenge(response.challenge)
         setMfaMethod(response.method)
@@ -38,6 +85,21 @@ export function LoginPage() {
         navigate(getDashboardPath(response.user.role), { replace: true })
       }
     } catch (submitError) {
+      const status = submitError?.response?.status
+      if (status === 429) {
+        const bodySeconds = Number(submitError?.response?.data?.retryAfterSeconds)
+        const headerSeconds = Number(submitError?.response?.headers?.['retry-after'])
+        const retrySeconds =
+          Number.isFinite(bodySeconds) && bodySeconds > 0
+            ? Math.ceil(bodySeconds)
+            : Number.isFinite(headerSeconds) && headerSeconds > 0
+              ? Math.ceil(headerSeconds)
+              : 15 * 60
+        const until = Date.now() + retrySeconds * 1000
+        sessionStorage.setItem(LOGIN_LOCKOUT_STORAGE_KEY, String(until))
+        setLockoutUntil(until)
+        setLockoutSeconds(retrySeconds)
+      }
       setError(submitError?.response?.data?.message || 'Unable to sign in right now.')
     } finally {
       setLoading(false)
@@ -101,9 +163,11 @@ export function LoginPage() {
               </h1>
             </div>
 
-            {error && (
+            {(error || isLockedOut) && (
               <AlertBanner tone="error" className="mt-4">
-                {error}
+                {isLockedOut
+                  ? `${error || 'Too many failed login attempts.'} Try again in ${formatCountdown(lockoutSeconds)}.`
+                  : error}
               </AlertBanner>
             )}
 
@@ -121,8 +185,9 @@ export function LoginPage() {
                     onChange={(e) => setForm((c) => ({ ...c, email: e.target.value }))}
                     autoComplete="email"
                     placeholder="you@example.com"
+                    disabled={isLockedOut}
                     required
-                    className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm"
+                    className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                 </div>
               </label>
@@ -140,13 +205,15 @@ export function LoginPage() {
                     onChange={(e) => setForm((c) => ({ ...c, password: e.target.value }))}
                     autoComplete="current-password"
                     placeholder="••••••••"
+                    disabled={isLockedOut}
                     required
-                    className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm"
+                    className="input-bare w-full border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((c) => !c)}
-                    className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                    disabled={isLockedOut}
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition disabled:opacity-50"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -166,11 +233,15 @@ export function LoginPage() {
               <button
                 id="login-submit"
                 type="submit"
-                disabled={loading}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 transition disabled:opacity-60"
+                disabled={loading || isLockedOut}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading && <LoaderCircle className="h-4 w-4 animate-spin text-white" aria-hidden="true" />}
-                {loading ? 'Signing in...' : 'Sign In'}
+                {isLockedOut
+                  ? `Locked (${formatCountdown(lockoutSeconds)})`
+                  : loading
+                    ? 'Signing in...'
+                    : 'Sign In'}
               </button>
             </form>
 
