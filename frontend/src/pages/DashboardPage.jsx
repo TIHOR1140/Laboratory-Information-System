@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth.js'
 import { api } from '../lib/api.js'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { StatusBadge } from '../components/ui/StatusBadge.jsx'
+import { AdminTestOrdersOverview } from '../components/admin/AdminTestOrdersOverview.jsx'
 
 const dashboardMeta = {
   ADMIN: {
@@ -41,6 +42,7 @@ export function DashboardPage({ role }) {
     completedReportsCount: 0,
   })
   const [auditLogs, setAuditLogs] = useState([])
+  const [appointments, setAppointments] = useState([])
   const [loadingStats, setLoadingStats] = useState(false)
 
   useEffect(() => {
@@ -59,6 +61,7 @@ export function DashboardPage({ role }) {
             testsCount: testsRes.data.tests?.length || 0,
             apptCount: apptRes.data?.length || 0,
           })
+          setAppointments(apptRes.data || [])
           setAuditLogs(auditRes.data.logs?.slice(0, 8) || [])
         } else if (role === 'RECEPTIONIST') {
           const [apptRes, usersRes] = await Promise.all([
@@ -235,6 +238,10 @@ export function DashboardPage({ role }) {
           </div>
         </section>
       </div>
+
+      {role === 'ADMIN' ? (
+        <AdminTestOrdersOverview appointments={appointments} loading={loadingStats} />
+      ) : null}
     </div>
   )
 }
